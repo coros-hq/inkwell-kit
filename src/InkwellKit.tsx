@@ -1,9 +1,9 @@
 import {
   forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore,
-  type CSSProperties, type ReactNode, type RefObject,
+  type ClipboardEvent, type CSSProperties, type DragEvent, type ReactNode, type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Annotation, Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
@@ -28,6 +28,8 @@ import { applyInlineFormat, changeListIndent, continueOutlineItem } from './form
 import { markdownEditorTheme } from './theme.js'
 import { editorConfig, type EditorConfig } from './config.js'
 import { useHostTheme } from './hostTheme.js'
+import { LinkDialog, linkBuilder, linkRequest, type LinkRequest } from './linkDialog.js'
+import { canUpload, External, uploadFiles, uploadsField } from './uploads.js'
 import { linkAt, openExternalDefault } from './links.js'
 
 /** `auto` follows the app around the editor. */
@@ -86,9 +88,6 @@ export interface InkwellKitHandle {
   readonly view: EditorView | null
 }
 
-/** Marks transactions that mirror the `value` prop. */
-const External = Annotation.define<boolean>()
-
 const normalize = (text: string) => text.replace(/\r\n?/g, '\n')
 
 function selectNextOccurrence(view: EditorView): boolean {
@@ -142,6 +141,12 @@ const interactions = EditorView.domEventHandlers({
     if (key === 'i') return wrap('_', '_')
     if (key === 'u') return wrap('<u>', '</u>')
     if (event.shiftKey && key === 's') return wrap('~~', '~~')
+    if (key === 'k' && !event.shiftKey && !event.altKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      view.state.facet(linkBuilder)(linkRequest(view.state))
+      return true
+    }
     return false
   },
   mousedown: (event, view) => {
@@ -218,7 +223,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
   const components = { ...DEFAULT_COMPONENTS, ...props.components }
   const customSlashMenu = !!props.components?.SlashMenu
   /** Changes when in-document widgets have to be rebuilt. */
-  const previewKey = JSON.stringify([features, props.labels, Object.keys(props.components ?? {})])
+  const previewKey = JSON.stringify([features, !!props.media?.resolveUrl, props.labels, Object.keys(props.components ?? {})])
   const floatingRef = useRef(false)
   floatingRef.current = showToolbar && position === 'floating'
   const requested = typeof theme === 'string' ? theme : (theme.mode ?? 'auto')
@@ -238,6 +243,12 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
   const openChart = (request: ChartRequest | null) => {
     chartRef.current = request
     setChart(request)
+  }
+  const [link, setLink] = useState<LinkRequest | null>(null)
+  const linkRef = useRef<LinkRequest | null>(null)
+  const openLink = (request: LinkRequest | null) => {
+    linkRef.current = request
+    setLink(request)
   }
   const portals = useMemo(() => new PortalStore(), [])
   const widgets = useSyncExternalStore(portals.subscribe, portals.getSnapshot, portals.getSnapshot)
@@ -275,6 +286,8 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           compartments.readOnly.of(readOnlyExtension(readOnly)),
           editorConfig.of(() => propsRef.current),
           chartBuilder.of(openChart),
+          linkBuilder.of(openLink),
+          uploadsField,
           host.of({ portals, has: (slot) => !!propsRef.current.components?.[slot] }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged || update.selectionSet) publish(update.state)
@@ -317,6 +330,14 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
               else {
                 request.from = update.changes.mapPos(request.from)
                 request.to = update.changes.mapPos(request.to)
+              }
+            }
+            const linking = linkRef.current
+            if (linking) {
+              if (linking.to > linking.from && update.changes.touchesRange(linking.from, linking.to)) openLink(null)
+              else {
+                linking.from = update.changes.mapPos(linking.from)
+                linking.to = update.changes.mapPos(linking.to)
               }
             }
             if (update.transactions.every((tr) => !tr.docChanged || tr.annotation(External))) return
@@ -423,6 +444,40 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     refocus()
   }
 
+  const saveLink = (markdown: string) => {
+    const view = viewRef.current
+    const request = linkRef.current
+    openLink(null)
+    if (!view || !request) return
+    view.dispatch({ changes: { from: request.from, to: request.to, insert: markdown }, selection: { anchor: request.from + markdown.length } })
+    refocus()
+  }
+
+  /** Files pasted or dropped. Caught before CodeMirror, which would insert their bytes as text. */
+  const takeFiles = (event: { preventDefault: () => void; stopPropagation: () => void }, files: File[], at?: number) => {
+    const view = viewRef.current
+    if (!view || !files.length || !canUpload(view)) return
+    event.preventDefault()
+    event.stopPropagation()
+    void uploadFiles(view, files, at)
+  }
+  const onPaste = (event: ClipboardEvent) => {
+    const files = Array.from(event.clipboardData.files)
+    // Office apps add a picture of copied text; the text is what was meant. A
+    // copied file may come with its own name as text.
+    const text = event.clipboardData.getData('text/plain').trim()
+    if (text && text !== files.map((f) => f.name).join('\n')) return
+    takeFiles(event, files)
+  }
+  const onDrop = (event: DragEvent) => {
+    const at = viewRef.current?.posAtCoords({ x: event.clientX, y: event.clientY }, false)
+    takeFiles(event, Array.from(event.dataTransfer.files), at)
+  }
+  const onDragOver = (event: DragEvent) => {
+    const view = viewRef.current
+    if (view && canUpload(view) && event.dataTransfer.types.includes('Files')) event.preventDefault()
+  }
+
   const variables = Object.fromEntries(Object.entries(tokens ?? {}).map(([k, v]) => [`--ink-${k}`, v]))
 
   const setPosition = (next: ToolbarPosition) => {
@@ -444,6 +499,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
         <Toolbar
           items={Array.isArray(toolbar) ? toolbar : DEFAULT_TOOLBAR}
           features={features}
+          uploads={!!props.media?.upload}
           view={viewRef}
           state={snapshot}
           position={position}
@@ -474,7 +530,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
         style={{ ...variables, ...style } as CSSProperties}
       >
         {!barAfter && bar}
-        <div ref={hostRef} className="inkwellkit-host" />
+        <div ref={hostRef} className="inkwellkit-host" onPasteCapture={onPaste} onDropCapture={onDrop} onDragOverCapture={onDragOver} />
         {barAfter && bar}
         {customSlashMenu && slash && <SlashMenuLayer {...slash} view={viewRef} />}
         {chart && !readOnly && (
@@ -483,6 +539,14 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
             scope={{ theme: themeMode, style: scopeStyle() }}
             onSave={saveChart}
             onClose={() => { openChart(null); refocus() }}
+          />
+        )}
+        {link && !readOnly && (
+          <LinkDialog
+            request={link}
+            scope={{ theme: themeMode, style: scopeStyle() }}
+            onSave={saveLink}
+            onClose={() => { openLink(null); refocus() }}
           />
         )}
         {widgets.map((widget) => createPortal(widget.node, widget.element, widget.key))}

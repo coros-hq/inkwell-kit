@@ -6,8 +6,10 @@ export interface Features {
   /** `==marks==`, highlight, text and bullet colors. */
   highlights: boolean
   wikilinks: boolean
+  /** Previews for `![alt](url)`, and uploading. */
+  media: boolean
 }
 
 export const resolveFeatures = (features?: Partial<Features>): Features => ({
-  charts: true, tables: true, alerts: true, highlights: true, wikilinks: true, ...features,
+  charts: true, tables: true, alerts: true, highlights: true, wikilinks: true, media: true, ...features,
 })

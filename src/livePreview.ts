@@ -12,6 +12,7 @@ import { resolveFeatures } from './features.js'
 import { resolveLabels } from './labels.js'
 import { useEditorUI } from './components.js'
 import { host, ReactWidget } from './portals.js'
+import { mediaWidget } from './mediaWidget.js'
 
 type SyntaxNodeLike = { name: string; parent: SyntaxNodeLike | null }
 
@@ -364,6 +365,19 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
         // One wrapper around the whole span, so the chip isn't split at the backticks.
         if (node.name === 'InlineCode') {
           decos.push(Decoration.mark({ class: 'cm-inline-code' }).range(node.from, node.to))
+        }
+
+        // The source shows only while the selection is on the image itself.
+        if (node.name === 'Image' && features.media) {
+          const touched = !view.state.readOnly && view.state.selection.ranges.some((r) => r.from <= node.to && r.to >= node.from)
+          const oneLine = view.state.doc.lineAt(node.from).to >= node.to
+          const widget = !touched && oneLine ? mediaWidget(view.state, node.node) : null
+          if (widget) {
+            decos.push(Decoration.replace({ widget }).range(node.from, node.to))
+            return false
+          }
+          // Left as text, with the address showing.
+          return false
         }
 
         const lineNo = view.state.doc.lineAt(node.from).number

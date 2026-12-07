@@ -615,3 +615,36 @@
 .inkwellkit-root .ink-slash { position: static; }
 .ink-chart-form { display: flex; flex-direction: column; gap: 16px; font-family: var(--ink-font); font-size: 14px; }
 .ink-actions { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; }
+
+/* Media */
+.inkwellkit-root .cm-media { display: inline-block; max-width: 100%; padding-block: 4px; vertical-align: top; }
+.inkwellkit-root .ink-media { position: relative; display: inline-block; max-width: 100%; font-size: 14px; line-height: 1.4; }
+.inkwellkit-root .ink-media :is(img, video) { display: block; max-width: 100%; max-height: 480px; height: auto; border-radius: var(--ink-radius); }
+.inkwellkit-root .ink-media audio { display: block; width: 320px; max-width: 100%; }
+.inkwellkit-root .ink-media-source { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity 0.15s; }
+.inkwellkit-root .ink-media:hover .ink-media-source,
+.inkwellkit-root .ink-media-source:focus-within { opacity: 1; }
+@media (hover: none) { .inkwellkit-root .ink-media-source { opacity: 1; } }
+.inkwellkit-root .ink-media:has(> audio) { display: inline-flex; align-items: center; gap: 8px; }
+.inkwellkit-root .ink-media audio + .ink-media-source { position: static; opacity: 1; }
+.inkwellkit-root .ink-file {
+  display: inline-flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--ink-border); border-radius: var(--ink-radius); font-family: var(--ink-font);
+}
+.inkwellkit-root .ink-file svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--ink-muted-foreground); }
+.inkwellkit-root .ink-file-name { min-width: 0; overflow-wrap: anywhere; }
+.inkwellkit-root .ink-file a { color: var(--ink-accent); text-decoration: underline; }
+.inkwellkit-root .ink-file .ink-media-source { position: static; opacity: 1; }
+.inkwellkit-root .ink-media-pending { color: var(--ink-muted-foreground); font-style: italic; }
+.inkwellkit-root .ink-upload {
+  display: inline-flex; align-items: center; gap: 8px; margin-inline: 4px; padding: 2px 10px;
+  border: 1px dashed var(--ink-border); border-radius: var(--ink-radius);
+  color: var(--ink-muted-foreground); font-size: 13px; user-select: none;
+}
+.inkwellkit-root .ink-upload svg { width: 14px; height: 14px; animation: ink-spin 1s linear infinite; }
+/* A span, so the app's own progress styles don't reach it. */
+.inkwellkit-root .ink-upload-bar { display: block; width: 96px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--ink-muted); }
+.inkwellkit-root .ink-upload-bar span { display: block; height: 100%; background: var(--ink-accent); transition: width 0.2s; }
+.inkwellkit-root .ink-upload-percent { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes ink-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .inkwellkit-root .ink-upload svg { animation: none; } }

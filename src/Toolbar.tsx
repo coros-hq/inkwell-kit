@@ -1,8 +1,8 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 import {
-  Baseline, Bold, ChartColumn, Code, Ellipsis, Heading1, Heading2, Heading3, Highlighter, Italic, List,
-  ListOrdered, ListTodo, Palette, Quote, Redo2, SquareCode, Strikethrough, Table, Underline, Undo2, type LucideIcon,
+  Baseline, Bold, ChartColumn, Code, Ellipsis, Heading1, Heading2, Heading3, Highlighter, Image, Italic, Link, List,
+  ListOrdered, ListTodo, Palette, Paperclip, Quote, Redo2, SquareCode, Strikethrough, Table, Underline, Undo2, type LucideIcon,
 } from 'lucide-react'
 import { runCommand, type CommandId, type EditorSnapshot } from './commands.js'
 import { useEditorUI, type Side } from './components.js'
@@ -28,7 +28,7 @@ export const DEFAULT_TOOLBAR: ToolbarItem[] = [
   'bold', 'italic', 'underline', 'strikethrough', 'code', '|',
   'heading1', 'heading2', 'heading3', '|',
   'bulletList', 'numberedList', 'todoList', 'quote', '|',
-  'table', 'codeBlock', 'chart', '|',
+  'link', 'image', 'file', 'table', 'codeBlock', 'chart', '|',
   'highlight', 'textColor', 'bulletColor', '|',
   'position',
 ]
@@ -47,6 +47,7 @@ const ICONS: Record<CommandId, LucideIcon> = {
   bold: Bold, italic: Italic, underline: Underline, strikethrough: Strikethrough, code: Code,
   heading1: Heading1, heading2: Heading2, heading3: Heading3,
   bulletList: List, numberedList: ListOrdered, todoList: ListTodo, quote: Quote,
+  link: Link, image: Image, file: Paperclip,
   table: Table, codeBlock: SquareCode, chart: ChartColumn, undo: Undo2, redo: Redo2,
   highlight: Highlighter, textColor: Baseline, bulletColor: Palette,
 }
@@ -59,17 +60,19 @@ export const COLORS = {
 const RESET_LABEL = { highlight: 'removeHighlight', textColor: 'defaultColor', bulletColor: 'defaultBulletColor' } as const
 
 const NEEDS: Partial<Record<CommandId, keyof Features>> = {
-  table: 'tables', chart: 'charts', highlight: 'highlights', textColor: 'highlights', bulletColor: 'highlights',
+  image: 'media', file: 'media', table: 'tables', chart: 'charts', highlight: 'highlights', textColor: 'highlights', bulletColor: 'highlights',
 }
 
 const isColorMenu = (item: ToolbarItem): item is ColorMenuId => typeof item === 'string' && item in RESET_LABEL
 
 /** Splits at dividers, dropping switched-off features and empty groups. */
-function toGroups(items: ToolbarItem[], features: Features) {
+function toGroups(items: ToolbarItem[], features: Features, uploads: boolean) {
   const groups: Exclude<ToolbarItem, '|'>[][] = [[]]
   for (const item of items) {
     if (item === '|') { groups.push([]); continue }
     const feature = typeof item === 'string' && item !== 'position' ? NEEDS[item] : undefined
+    // Without somewhere to put files, there is nothing for these buttons to do.
+    if (!uploads && (item === 'image' || item === 'file')) continue
     if (!feature || features[feature]) groups[groups.length - 1].push(item)
   }
   return groups.filter((group) => group.length)
@@ -78,13 +81,14 @@ function toGroups(items: ToolbarItem[], features: Features) {
 interface ToolbarProps {
   items: ToolbarItem[]
   features: Features
+  uploads: boolean
   view: RefObject<EditorView | null>
   state: EditorSnapshot
   position: ToolbarPosition
   onPositionChange: (position: ToolbarPosition) => void
 }
 
-export function Toolbar({ items, features, view, state, position, onPositionChange }: ToolbarProps) {
+export function Toolbar({ items, features, uploads, view, state, position, onPositionChange }: ToolbarProps) {
   const { components: { Button, Menu, MenuItem, Separator }, labels } = useEditorUI()
   const [menu, setMenu] = useState<string | null>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -175,7 +179,7 @@ export function Toolbar({ items, features, view, state, position, onPositionChan
       onWheel={(e) => { if (!vertical && !e.deltaX) e.currentTarget.scrollLeft += e.deltaY }}
       onScroll={() => setMenu(null)}
     >
-      {toGroups(items, features).map((group, i) => (
+      {toGroups(items, features, uploads).map((group, i) => (
         <div key={i} className="ink-tool-group">
           {i > 0 && <Separator orientation={vertical ? 'horizontal' : 'vertical'} />}
           {group.map((item, j) => render(item, `${i}-${j}`))}

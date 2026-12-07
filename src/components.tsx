@@ -2,13 +2,16 @@ import {
   createContext, useContext, useEffect, useLayoutEffect, useRef, useState,
   type ComponentType, type CSSProperties, type MouseEvent, type ReactNode,
 } from 'react'
-import { Ban, Check, X } from 'lucide-react'
+import { Ban, Check, File as FileIcon, LoaderCircle, X } from 'lucide-react'
 import type { ChartSpec } from './chartSpec.js'
 import { DefaultChart } from './Chart.js'
 import { resolveLabels, type Labels } from './labels.js'
 import { iconSvg } from './menuIcons.js'
 
 export type Side = 'top' | 'bottom' | 'left' | 'right'
+
+// React 18 warns about layout effects during server rendering, where they never run anyway.
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export interface ButtonProps {
   /** Accessible name. Shown as text only through `children`. */
@@ -107,7 +110,32 @@ export interface ChartProps {
   onShowSource?: () => void
 }
 
+export interface MediaProps {
+  kind: 'image' | 'video' | 'audio'
+  /** Already checked and resolved; safe to load. */
+  src: string
+  alt: string
+  /** Shows the markdown. Absent while read only. */
+  onShowSource?: () => void
+}
+
+export interface FileCardProps {
+  src: string
+  name: string
+  onShowSource?: () => void
+}
+
+export interface UploadPlaceholderProps {
+  /** The files being uploaded. */
+  names: string[]
+  /** All of them together, 0 to 1. Undefined unless your `upload` reports progress. */
+  progress?: number
+}
+
 export interface EditorComponents {
+  Media: ComponentType<MediaProps>
+  FileCard: ComponentType<FileCardProps>
+  UploadPlaceholder: ComponentType<UploadPlaceholderProps>
   Button: ComponentType<ButtonProps>
   Separator: ComponentType<{ orientation: 'horizontal' | 'vertical' }>
   Menu: ComponentType<MenuProps>
@@ -151,7 +179,7 @@ function DefaultMenu({ label, icon, open, onOpenChange, side, children }: MenuPr
   const anchor = useRef<HTMLSpanElement>(null)
   const popover = useRef<HTMLDivElement>(null)
 
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const el = popover.current
     if (!el || !anchor.current) return
     const bounds = el.closest('.inkwellkit-root')!.getBoundingClientRect()
@@ -313,7 +341,65 @@ function DefaultCodeBlockActions({ getCode }: CodeBlockActionsProps) {
   )
 }
 
+function SourceButton({ onClick }: { onClick: () => void }) {
+  const { components: { Button }, labels } = useEditorUI()
+  return (
+    <span className="ink-media-source">
+      <Button label={labels.mediaSource} variant="outline" onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{labels.mediaSource}</Button>
+    </span>
+  )
+}
+
+function DefaultMedia({ kind, src, alt, onShowSource }: MediaProps) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="ink-media">
+      {failed ? <span className="ink-media-pending">{alt || src}</span>
+        : kind === 'video' ? <video src={src} controls preload="metadata" aria-label={alt} onError={() => setFailed(true)} />
+        : kind === 'audio' ? <audio src={src} controls preload="metadata" aria-label={alt} onError={() => setFailed(true)} />
+        : <img src={src} alt={alt} onClick={onShowSource} onError={() => setFailed(true)} />}
+      {onShowSource && <SourceButton onClick={onShowSource} />}
+    </span>
+  )
+}
+
+function DefaultFileCard({ src, name, onShowSource }: FileCardProps) {
+  const { labels } = useEditorUI()
+  return (
+    <span className="ink-media ink-file">
+      <FileIcon aria-hidden="true" />
+      <span className="ink-file-name">{name}</span>
+      <a href={src} target="_blank" rel="noopener noreferrer">{labels.openFile}</a>
+      {onShowSource && <SourceButton onClick={onShowSource} />}
+    </span>
+  )
+}
+
+function DefaultUploadPlaceholder({ names, progress }: UploadPlaceholderProps) {
+  const { labels } = useEditorUI()
+  // Rounded down, so 100% means it is all there.
+  const percent = progress === undefined ? null : Math.floor(progress * 100)
+  return (
+    <span className="ink-upload">
+      <LoaderCircle aria-hidden="true" />
+      {/* Only the name is announced; a changing number would be read out over and over. */}
+      <span role="status">{labels.uploading} {names.length === 1 ? names[0] : names.length}</span>
+      {percent !== null && (
+        <>
+          <span className="ink-upload-bar" role="progressbar" aria-label={labels.uploading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+            <span style={{ width: `${percent}%` }} />
+          </span>
+          <span className="ink-upload-percent">{percent}%</span>
+        </>
+      )}
+    </span>
+  )
+}
+
 export const DEFAULT_COMPONENTS: EditorComponents = {
+  Media: DefaultMedia,
+  FileCard: DefaultFileCard,
+  UploadPlaceholder: DefaultUploadPlaceholder,
   Button: DefaultButton,
   Separator: DefaultSeparator,
   Menu: DefaultMenu,

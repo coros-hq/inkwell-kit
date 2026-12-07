@@ -9,9 +9,11 @@ export { DEFAULT_COMPONENTS, MenuIcon } from './components.js'
 export type {
   EditorComponents, ButtonProps, MenuProps, MenuItemProps, DialogProps, InputProps, SegmentedControlProps,
   SlashMenuProps, SlashMenuItem, CheckboxProps, CodeBlockActionsProps, ChartProps, Side,
+  MediaProps, FileCardProps, UploadPlaceholderProps,
 } from './components.js'
 export { DEFAULT_LABELS, type Labels } from './labels.js'
 export type { Features } from './features.js'
+export type { MediaKind, MediaOptions, UploadResult } from './media.js'
 export { DEFAULT_SLASH_COMMANDS, type SlashCommand } from './completion.js'
 export type { ChartSpec, ChartType, ChartDataset } from './chartSpec.js'
 export type { LinkAdapter, LinkSuggestion, LinkTarget } from './links.js'

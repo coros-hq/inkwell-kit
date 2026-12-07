@@ -58,6 +58,8 @@ const disposers = new WeakMap<HTMLElement, () => void>()
 /** A widget whose content is React. */
 export abstract class ReactWidget extends WidgetType {
   protected tag: 'div' | 'span' = 'span'
+  /** Set when the content can change the line's height. */
+  protected measured = false
 
   abstract render(view: EditorView): ReactNode
 
@@ -67,7 +69,7 @@ export abstract class ReactWidget extends WidgetType {
     portals.add(element, this.render(view))
     // Content paints after the widget is measured, and can change height later.
     let observer: ResizeObserver | undefined
-    if (this.tag === 'div' && typeof ResizeObserver !== 'undefined') {
+    if ((this.measured || this.tag === 'div') && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => view.requestMeasure())
       observer.observe(element)
     }

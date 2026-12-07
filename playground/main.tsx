@@ -132,6 +132,16 @@ function App() {
             localStorage.setItem('toolbar-position', next)
           }}
           placeholder="Write something…"
+          // Kept in memory only, with a pretend two-second transfer to show progress.
+          media={{
+            upload: async (file, onProgress) => {
+              for (let step = 1; step <= 20; step++) {
+                await new Promise((resolve) => setTimeout(resolve, 100))
+                onProgress(step / 20)
+              }
+              return { url: URL.createObjectURL(file) }
+            },
+          }}
           links={{
             search: (q) => NOTES.filter((n) => n.title.toLowerCase().includes(q.toLowerCase())),
             open: (target) => setOpened(`· opened ${target.type === 'note' ? target.id : target.target}`),

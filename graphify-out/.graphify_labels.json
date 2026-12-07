@@ -27,7 +27,7 @@
   "25": "OrderedMarkWidget",
   "26": "CodeCopyWidget",
   "27": "HorizontalRuleWidget",
-  "28": "peerDependencies",
+  "28": "SlashMenuLayer.tsx",
   "29": "vite.config.ts",
   "30": "css.d.ts",
   "31": ".getClientRects",

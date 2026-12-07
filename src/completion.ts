@@ -7,6 +7,8 @@ import { editorConfig, type EditorConfig } from './config.js'
 import { noteReference } from './links.js'
 import { resolveFeatures, type Features } from './features.js'
 import { resolveLabels } from './labels.js'
+import { linkBuilder, linkRequest } from './linkDialog.js'
+import { pickFiles } from './uploads.js'
 
 export interface SlashCommand {
   /** Typed to filter, without the slash. */
@@ -22,6 +24,11 @@ export interface SlashCommand {
 }
 
 const ALERT_SUBMENU_PREFIX = '/alert/'
+
+function pick(view: EditorView, from: number, to: number, accept?: string) {
+  view.dispatch({ changes: { from, to }, selection: { anchor: from } })
+  pickFiles(view, accept)
+}
 
 export const DEFAULT_SLASH_COMMANDS: SlashCommand[] = [
   { name: 'heading1', label: 'Heading 1', detail: '# Large heading', run: '# ', icon: 'ikheading1' },
@@ -56,6 +63,18 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommand[] = [
       view.state.facet(chartBuilder)({ from, to: from })
     },
   },
+  {
+    name: 'link',
+    label: 'Link',
+    detail: 'Link to a web page',
+    icon: 'iklink',
+    run: (view, from, to) => {
+      view.dispatch({ changes: { from, to }, selection: { anchor: from } })
+      view.state.facet(linkBuilder)(linkRequest(view.state))
+    },
+  },
+  { name: 'image', label: 'Image', detail: 'Upload a picture', icon: 'ikimage', run: (view, from, to) => pick(view, from, to, 'image/*') },
+  { name: 'file', label: 'File', detail: 'Upload a video, audio or document', icon: 'ikfile', run: (view, from, to) => pick(view, from, to) },
   { name: 'highlight', label: 'Highlight', detail: '==highlighted text==', run: '====', cursor: 2, icon: 'ikhighlight', boost: -1 },
   { name: 'divider', label: 'Divider', detail: '--- Horizontal rule', run: '---\n', icon: 'ikdivider' },
   { name: 'bold', label: 'Bold', detail: '**bold text**', run: '****', cursor: 2, icon: 'ikbold', boost: -1 },
@@ -89,7 +108,7 @@ function textBeforeCursor(context: CompletionContext) {
 }
 
 /** Built-in commands that disappear with a feature. */
-const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', chart: 'charts', highlight: 'highlights' }
+const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', chart: 'charts', highlight: 'highlights', image: 'media', file: 'media' }
 
 function slashCompletion(context: CompletionContext): CompletionResult | null {
   const { line, before } = textBeforeCursor(context)
@@ -103,6 +122,7 @@ function slashCompletion(context: CompletionContext): CompletionResult | null {
   if (!match) return null
 
   const defaults = DEFAULT_SLASH_COMMANDS.filter((cmd) => !NEEDS[cmd.name] || features[NEEDS[cmd.name]])
+    .filter((cmd) => config.media?.upload || (cmd.name !== 'image' && cmd.name !== 'file'))
     .map((cmd) => ({ ...cmd, ...config.labels?.slash?.[cmd.name] }))
   const custom = config.slashCommands
   const commands = typeof custom === 'function' ? custom(defaults) : (custom ?? defaults)

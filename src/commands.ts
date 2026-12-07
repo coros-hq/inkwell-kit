@@ -3,6 +3,8 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { chartBuilder } from './charts.js'
+import { linkBuilder, linkRequest } from './linkDialog.js'
+import { pickFiles } from './uploads.js'
 import { applyBlockFormat, applyBulletColorFormat, applyColorFormat, applyInlineFormat, insertBlock } from './formatting.js'
 
 // Everything the toolbar can do, so apps can build their own controls.
@@ -29,6 +31,9 @@ export const COMMANDS = {
     const at = view.state.selection.main.head
     view.state.facet(chartBuilder)({ from: at, to: at })
   },
+  link: (view: EditorView) => view.state.facet(linkBuilder)(linkRequest(view.state)),
+  image: (view: EditorView) => pickFiles(view, 'image/*'),
+  file: (view: EditorView) => pickFiles(view),
   undo: (view: EditorView) => { undo(view); view.focus() },
   redo: (view: EditorView) => { redo(view); view.focus() },
   /** The color is a name such as `red`, or null to remove it. */
