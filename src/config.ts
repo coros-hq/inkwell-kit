@@ -1,10 +1,16 @@
 import { Facet } from '@codemirror/state'
 import type { LinkAdapter } from './links.js'
 import type { SlashCommand } from './completion.js'
+import type { Features } from './features.js'
+import type { Labels } from './labels.js'
 
 /** Host-supplied settings that CodeMirror extensions read at the time they run. */
 export interface EditorConfig {
   links?: LinkAdapter
+  /** Turn parts of the editor off. */
+  features?: Partial<Features>
+  /** Replace any text the editor shows. */
+  labels?: Partial<Labels>
   abbreviations?: Record<string, string>
   abbreviationTrigger?: string
   slashCommands?: SlashCommand[] | ((defaults: SlashCommand[]) => SlashCommand[])

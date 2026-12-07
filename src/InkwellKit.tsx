@@ -1,4 +1,8 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from 'react'
+import {
+  forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore,
+  type CSSProperties, type ReactNode, type RefObject,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { Annotation, Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
@@ -12,7 +16,13 @@ import { tablePlugin, tablePreviewField } from './tables.js'
 import { highlightMarkPlugin } from './highlightMark.js'
 import { chartBuilder, chartPreviewField, type ChartRequest } from './charts.js'
 import { ChartDialog } from './ChartDialog.js'
-import { Toolbar, type ToolbarPosition } from './Toolbar.js'
+import { DEFAULT_TOOLBAR, Toolbar, type ToolbarApi, type ToolbarItem, type ToolbarPosition } from './Toolbar.js'
+import { editorSnapshot, EMPTY_SNAPSHOT, runCommand, sameSnapshot, type CommandId, type EditorSnapshot } from './commands.js'
+import { DEFAULT_COMPONENTS, EditorUIContext, type EditorComponents } from './components.js'
+import { resolveFeatures, type Features } from './features.js'
+import { resolveLabels } from './labels.js'
+import { host, PortalStore } from './portals.js'
+import { SlashMenuLayer, slashMenuState, type SlashState } from './SlashMenuLayer.js'
 import { chartBlock, type ChartSpec } from './chartSpec.js'
 import { applyInlineFormat, changeListIndent, continueOutlineItem } from './formatting.js'
 import { markdownEditorTheme } from './theme.js'
@@ -40,8 +50,13 @@ export interface InkwellKitProps extends EditorConfig {
   mode?: 'live' | 'source'
   theme?: ThemeMode | ThemeOptions
   readOnly?: boolean
-  /** The formatting toolbar. On by default, and hidden while read only. */
-  toolbar?: boolean
+  /**
+   * The formatting toolbar, hidden while read only. `true` (default) or `false`, a list
+   * of buttons, or a function that renders your own.
+   */
+  toolbar?: boolean | ToolbarItem[] | ((api: ToolbarApi) => ReactNode)
+  /** Your own buttons, menus, dialog and so on. Replace any subset. */
+  components?: Partial<EditorComponents>
   /** Where the toolbar sits. Pass with `onToolbarPositionChange` to control it. */
   toolbarPosition?: ToolbarPosition
   /** Starting position when uncontrolled. Defaults to `floating`. */
@@ -61,6 +76,12 @@ export interface InkwellKitHandle {
   getValue: () => string
   /** Replaces the selection. Counts as a user edit. */
   insert: (text: string) => void
+  /** Runs a formatting command, as the toolbar does. */
+  run: (command: CommandId, color?: string | null) => void
+  /** Active formats and undo availability. */
+  getState: () => EditorSnapshot
+  /** Calls `listener` now and whenever that state changes. Returns an unsubscribe. */
+  subscribe: (listener: (state: EditorSnapshot) => void) => () => void
   /** The underlying CodeMirror view, or null before mount. */
   readonly view: EditorView | null
 }
@@ -138,7 +159,9 @@ const interactions = EditorView.domEventHandlers({
 
     const link = linkAt(line.text, pos - line.from)
     if (!link) return false
-    const links = view.state.facet(editorConfig)().links
+    const config = view.state.facet(editorConfig)()
+    const links = config.links
+    if (link.type === 'wiki' && !resolveFeatures(config.features).wikilinks) return false
     if (link.type === 'external') (links?.openExternal ?? openExternalDefault)(link.url)
     else if (links?.open) links.open(link)
     else return false
@@ -147,7 +170,18 @@ const interactions = EditorView.domEventHandlers({
   },
 })
 
-const livePreview: Extension = [wikiLinkPlugin, liveMarkdownPlugin, tablePreviewField, chartPreviewField]
+const livePreview = (features: Features): Extension => [
+  wikiLinkPlugin,
+  liveMarkdownPlugin,
+  features.tables ? tablePreviewField : [],
+  features.charts ? chartPreviewField : [],
+]
+
+/** Decorations that apply in source mode too. */
+const marks = (features: Features): Extension => [
+  features.highlights ? highlightMarkPlugin : [],
+  features.tables ? tablePlugin : [],
+]
 
 function readOnlyExtension(readOnly: boolean): Extension {
   if (!readOnly) return []
@@ -178,7 +212,13 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
   } = props
   const [ownPosition, setOwnPosition] = useState(defaultToolbarPosition)
   const position = toolbarPosition ?? ownPosition
-  const showToolbar = toolbar && !readOnly
+  const showToolbar = toolbar !== false && !readOnly
+  const features = resolveFeatures(props.features)
+  const labels = resolveLabels(props.labels)
+  const components = { ...DEFAULT_COMPONENTS, ...props.components }
+  const customSlashMenu = !!props.components?.SlashMenu
+  /** Changes when in-document widgets have to be rebuilt. */
+  const previewKey = JSON.stringify([features, props.labels, Object.keys(props.components ?? {})])
   const floatingRef = useRef(false)
   floatingRef.current = showToolbar && position === 'floating'
   const requested = typeof theme === 'string' ? theme : (theme.mode ?? 'auto')
@@ -199,7 +239,21 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     chartRef.current = request
     setChart(request)
   }
+  const portals = useMemo(() => new PortalStore(), [])
+  const widgets = useSyncExternalStore(portals.subscribe, portals.getSnapshot, portals.getSnapshot)
+  const listeners = useRef(new Set<(state: EditorSnapshot) => void>()).current
+  const snapshotRef = useRef(EMPTY_SNAPSHOT)
+  const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT)
+  const publish = (state: EditorState) => {
+    const next = editorSnapshot(state)
+    if (sameSnapshot(next, snapshotRef.current)) return
+    snapshotRef.current = next
+    setSnapshot(next)
+    listeners.forEach((listener) => listener(next))
+  }
+  const [slash, setSlash] = useState<SlashState | null>(null)
   const compartments = useRef({
+    marks: new Compartment(),
     mode: new Compartment(),
     theme: new Compartment(),
     readOnly: new Compartment(),
@@ -221,6 +275,11 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           compartments.readOnly.of(readOnlyExtension(readOnly)),
           editorConfig.of(() => propsRef.current),
           chartBuilder.of(openChart),
+          host.of({ portals, has: (slot) => !!propsRef.current.components?.[slot] }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged || update.selectionSet) publish(update.state)
+            if (propsRef.current.components?.SlashMenu) slashMenuState(update.view, rootRef.current, setSlash)
+          }),
           // Keeps the caret from scrolling underneath the floating toolbar.
           EditorView.scrollMargins.of(() => (floatingRef.current ? { bottom: 72 } : null)),
           history(),
@@ -241,9 +300,8 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           codeHighlighting,
           markdownHighlighting,
           shellHighlightPlugin,
-          compartments.mode.of(mode === 'live' ? livePreview : []),
-          highlightMarkPlugin,
-          tablePlugin,
+          compartments.mode.of(mode === 'live' ? livePreview(features) : []),
+          compartments.marks.of(marks(features)),
           completion,
           autocompleteTheme,
           EditorView.lineWrapping,
@@ -272,9 +330,11 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       }),
     })
     viewRef.current = view
+    publish(view.state)
     pending.current = []
     return () => {
       view.destroy()
+      portals.clear()
       viewRef.current = null
     }
   }, [])
@@ -307,7 +367,17 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
   const reconfigure = (compartment: Compartment, extension: Extension) =>
     viewRef.current?.dispatch({ effects: compartment.reconfigure(extension) })
 
-  useEffect(() => { reconfigure(compartments.mode, mode === 'live' ? livePreview : []) }, [mode])
+  const firstPreview = useRef(previewKey)
+  useEffect(() => {
+    // Dropped first so that unchanged plugins are rebuilt with the new settings.
+    if (firstPreview.current !== previewKey) {
+      reconfigure(compartments.mode, [])
+      reconfigure(compartments.marks, [])
+      firstPreview.current = previewKey
+    }
+    reconfigure(compartments.mode, mode === 'live' ? livePreview(features) : [])
+    reconfigure(compartments.marks, marks(features))
+  }, [mode, previewKey])
   useEffect(() => { reconfigure(compartments.theme, darkExtension(themeMode === 'dark')) }, [themeMode])
   useEffect(() => { reconfigure(compartments.readOnly, readOnlyExtension(readOnly)) }, [readOnly])
   useEffect(() => { reconfigure(compartments.placeholder, placeholder ? placeholderExtension(placeholder) : []) }, [placeholder])
@@ -321,8 +391,18 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       const view = viewRef.current
       if (view) view.dispatch(view.state.replaceSelection(text))
     },
+    run: (command, color) => { if (viewRef.current) runCommand(viewRef.current, command, color) },
+    getState: () => snapshotRef.current,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      listener(snapshotRef.current)
+      return () => { listeners.delete(listener) }
+    },
     get view() { return viewRef.current },
   }), [])
+
+  // After the dialog has gone, and after any focus restore its library queues.
+  const refocus = () => setTimeout(() => setTimeout(() => viewRef.current?.focus()))
 
   const saveChart = (spec: ChartSpec) => {
     const view = viewRef.current
@@ -340,40 +420,90 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       const start = before ? from : line.from
       view.dispatch({ changes: { from: start, to: from, insert }, selection: { anchor: start + insert.length } })
     }
-    view.focus()
+    refocus()
   }
 
   const variables = Object.fromEntries(Object.entries(tokens ?? {}).map(([k, v]) => [`--ink-${k}`, v]))
 
+  const setPosition = (next: ToolbarPosition) => {
+    setOwnPosition(next)
+    onToolbarPositionChange?.(next)
+  }
   const bar = showToolbar && (
-    <Toolbar
-      view={viewRef}
-      position={position}
-      onPositionChange={(next) => {
-        setOwnPosition(next)
-        onToolbarPositionChange?.(next)
-      }}
-    />
+    <div className="ink-toolbar-wrap">
+      {typeof toolbar === 'function' ? (
+        toolbar({
+          run: (command, color) => { if (viewRef.current) runCommand(viewRef.current, command, color) },
+          state: snapshot,
+          view: viewRef.current,
+          position,
+          setPosition,
+          vertical: position === 'left' || position === 'right',
+        })
+      ) : (
+        <Toolbar
+          items={Array.isArray(toolbar) ? toolbar : DEFAULT_TOOLBAR}
+          features={features}
+          view={viewRef}
+          state={snapshot}
+          position={position}
+          onPositionChange={setPosition}
+        />
+      )}
+    </div>
   )
+  /** Theme for dialog content that a custom component renders outside the editor. */
+  const scopeStyle = () => {
+    const inline = rootRef.current?.style
+    const found = Array.from(inline ?? []).filter((name) => name.startsWith('--ink-'))
+    return { ...Object.fromEntries(found.map((name) => [name, inline!.getPropertyValue(name)])), ...variables } as CSSProperties
+  }
   // The bar is rendered on the side it is seen, so tab order matches. The host
   // div never moves, which would drop the editor's focus and scroll position.
   const barAfter = position === 'bottom' || position === 'right'
 
   return (
-    <div
-      ref={rootRef}
-      className={className ? `inkwellkit-root ${className}` : 'inkwellkit-root'}
-      data-theme={themeMode}
-      data-mode={mode}
-      data-toolbar={showToolbar ? position : undefined}
-      style={{ ...variables, ...style } as CSSProperties}
-    >
-      {!barAfter && bar}
-      <div ref={hostRef} className="inkwellkit-host" />
-      {barAfter && bar}
-      {chart && !readOnly && (
-        <ChartDialog source={chart.source} onSave={saveChart} onClose={() => { openChart(null); viewRef.current?.focus() }} />
-      )}
-    </div>
+    <EditorUIContext.Provider value={{ components, labels }}>
+      <div
+        ref={rootRef}
+        className={className ? `inkwellkit-root ${className}` : 'inkwellkit-root'}
+        data-theme={themeMode}
+        data-mode={mode}
+        data-toolbar={showToolbar ? position : undefined}
+        data-slash={customSlashMenu ? 'custom' : undefined}
+        style={{ ...variables, ...style } as CSSProperties}
+      >
+        {!barAfter && bar}
+        <div ref={hostRef} className="inkwellkit-host" />
+        {barAfter && bar}
+        {customSlashMenu && slash && <SlashMenuLayer {...slash} view={viewRef} />}
+        {chart && !readOnly && (
+          <ChartDialog
+            source={chart.source}
+            scope={{ theme: themeMode, style: scopeStyle() }}
+            onSave={saveChart}
+            onClose={() => { openChart(null); refocus() }}
+          />
+        )}
+        {widgets.map((widget) => createPortal(widget.node, widget.element, widget.key))}
+      </div>
+    </EditorUIContext.Provider>
   )
 })
+
+/**
+ * Follows an editor's formatting state, for controls placed outside it.
+ * Pass the same ref you give to `<InkwellKit>`.
+ */
+export function useEditorState(ref: RefObject<InkwellKitHandle | null>): EditorSnapshot {
+  const [state, setState] = useState(EMPTY_SNAPSHOT)
+  const bound = useRef<{ handle: InkwellKitHandle; stop: () => void } | null>(null)
+  // Checked after every render, since the editor may mount later than its controls.
+  useEffect(() => {
+    if (bound.current?.handle === ref.current) return
+    bound.current?.stop()
+    bound.current = ref.current ? { handle: ref.current, stop: ref.current.subscribe(setState) } : null
+  })
+  useEffect(() => () => { bound.current?.stop(); bound.current = null }, [])
+  return state
+}

@@ -9,6 +9,7 @@ them, so the text reads like a finished document while staying plain markdown.
 - Formatting toolbar that users can float or dock to any side
 - Slash commands, `@` mentions, `[[wikilinks]]` and text abbreviations
 - Takes on your app's colors, font and light or dark mode
+- Lets you swap in your own buttons, menus and dialogs, or build the whole toolbar yourself
 
 It works in web apps and in Electron or Tauri desktop apps. Extracted from the Inkwell app.
 
@@ -54,7 +55,10 @@ editing area; the content appears in the browser.
 | `theme` | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming) |
 | `readOnly` | `boolean` | Blocks editing and hides the toolbar |
 | `placeholder` | `string` | Shown while empty |
-| `toolbar` | `boolean` | `true` by default |
+| `toolbar` | `boolean \| ToolbarItem[] \| (api) => ReactNode` | `true` by default. See [Toolbar](#toolbar) |
+| `components` | `Partial<EditorComponents>` | See [Your own components](#your-own-components) |
+| `features` | `Partial<Features>` | See [Turning features off](#turning-features-off) |
+| `labels` | `Partial<Labels>` | See [Labels](#labels) |
 | `toolbarPosition` | `ToolbarPosition` | Controlled toolbar position |
 | `defaultToolbarPosition` | `ToolbarPosition` | `'floating'` by default |
 | `onToolbarPositionChange` | `(position) => void` | The user moved the toolbar |
@@ -65,7 +69,8 @@ editing area; the content appears in the browser.
 | `extensions` | `Extension[]` | Extra CodeMirror extensions. Keep the array stable between renders |
 | `className`, `style`, `aria-label` | | Applied to the editor |
 
-A `ref` gives you `focus()`, `getValue()`, `insert(text)` and the CodeMirror `view`.
+A `ref` gives you `focus()`, `getValue()`, `insert(text)`, `run(command)`, `getState()`,
+`subscribe(listener)` and the CodeMirror `view`.
 
 ## Toolbar
 
@@ -87,6 +92,129 @@ const [position, setPosition] = useState<ToolbarPosition>(
     localStorage.setItem('toolbar', next)
   }}
 />
+```
+
+### Choosing buttons
+
+```tsx
+<InkwellKit
+  toolbar={[
+    'bold', 'italic', '|', 'heading1', 'bulletList', 'chart', '|',
+    { label: 'Insert date', icon: <CalendarIcon />, onClick: (view) => view.dispatch(view.state.replaceSelection(new Date().toDateString())) },
+  ]}
+/>
+```
+
+Built-in names are `bold`, `italic`, `underline`, `strikethrough`, `code`, `heading1`,
+`heading2`, `heading3`, `bulletList`, `numberedList`, `todoList`, `quote`, `table`,
+`codeBlock`, `chart`, `undo`, `redo`, `highlight`, `textColor`, `bulletColor` and
+`position`. `'|'` is a divider. `DEFAULT_TOOLBAR` is the default list.
+
+### Building your own toolbar
+
+Pass a function. Your toolbar still floats and docks.
+
+```tsx
+<InkwellKit
+  toolbar={({ run, state, vertical }) => (
+    <MyBar vertical={vertical}>
+      <MyToggle on={state.active.bold} onClick={() => run('bold')}>Bold</MyToggle>
+      <MyButton disabled={!state.canUndo} onClick={() => run('undo')}>Undo</MyButton>
+    </MyBar>
+  )}
+/>
+```
+
+For controls placed anywhere else on the page:
+
+```tsx
+const editor = useRef<InkwellKitHandle>(null)
+const { active } = useEditorState(editor)
+
+<button aria-pressed={active.bold} onClick={() => editor.current?.run('bold')}>Bold</button>
+<InkwellKit ref={editor} toolbar={false} />
+```
+
+## Your own components
+
+Replace any part of the editor's interface with your design system's components. They
+render inside your React tree, so your theme, translation and router providers work.
+
+| Slot | Used for |
+|---|---|
+| `Button`, `Separator` | Toolbar, chart and dialog buttons |
+| `Menu`, `MenuItem` | Color and toolbar position menus |
+| `Dialog`, `Input`, `SegmentedControl` | Chart builder |
+| `SlashMenu` | The `/`, `@` and `:` suggestions |
+| `Checkbox` | Task list boxes |
+| `CodeBlockActions` | Buttons on a code block |
+| `Chart` | Chart drawing, for example with your chart library |
+
+Each slot's props are exported (`ButtonProps`, `MenuProps` and so on). Tables are not a
+slot yet. An example with shadcn/ui (Radix):
+
+```tsx
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { EditorComponents } from 'inkwellkit'
+
+// Define this outside your component, so the editor's parts are not remounted on each render.
+const components: Partial<EditorComponents> = {
+  Button: ({ label, icon, children, variant, pressed, disabled, onClick, onMouseDown }) => (
+    <Button
+      type="button"
+      variant={variant === 'primary' ? 'default' : variant}
+      size={children ? 'sm' : 'icon'}
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      onMouseDown={onMouseDown}
+    >
+      {icon}
+      {children}
+    </Button>
+  ),
+  Menu: ({ label, icon, open, onOpenChange, side, children }) => (
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" aria-label={label}>{icon}</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side={side}>{children}</DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  MenuItem: ({ label, swatch, onSelect }) => (
+    <DropdownMenuItem aria-label={label} onSelect={onSelect}>
+      {swatch ? <span className="size-4 rounded-full" style={{ background: swatch }} /> : label}
+    </DropdownMenuItem>
+  ),
+}
+
+<InkwellKit components={components} />
+```
+
+Things to get right:
+
+- `Button` needs `type="button"`, and should pass on `onMouseDown`, which keeps the text selection.
+- `Dialog` is open for as long as it is mounted. Call `onClose` when the user dismisses it.
+- `SlashMenu` only draws the list. The editor handles filtering and the keyboard; highlight
+  `selectedIndex` and call `onSelect`. `<MenuIcon name={item.icon} />` draws the built-in icons.
+
+## Turning features off
+
+```tsx
+<InkwellKit features={{ charts: false, wikilinks: false }} />
+```
+
+The switches are `charts`, `tables`, `alerts`, `highlights` and `wikilinks`. A feature that
+is off shows as plain markdown and leaves the toolbar and slash menu.
+
+## Labels
+
+Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
+
+```tsx
+<InkwellKit labels={{ bold: 'Gras', copy: 'Copier', slash: { todo: { label: 'Tâche' } } }} />
 ```
 
 ## Charts
@@ -204,7 +332,7 @@ Detection runs in the browser after mount.
 
 ## Size
 
-In a Vite production build the editor adds about 220 kB gzipped on top of React, mostly
+In a Vite production build the editor adds about 230 kB gzipped on top of React, mostly
 CodeMirror. Syntax grammars for code blocks load separately when needed. If the editor is
 not on your first screen, load it with `React.lazy`.
 

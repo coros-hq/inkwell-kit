@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { CHART_TYPES, parseChartSpec, type ChartSpec, type ChartType } from './chartSpec.js'
+import { useEditorUI } from './components.js'
 
 const MAX_SERIES = 8
 const MAX_ROWS = 30
@@ -39,26 +40,19 @@ function toSpec({ type, title, series, rows }: Form): ChartSpec {
 
 interface ChartDialogProps {
   source?: string
+  /** The editor's theme, for a dialog that your component renders outside the editor. */
+  scope: { theme: string; style: CSSProperties }
   onSave: (spec: ChartSpec) => void
   onClose: () => void
 }
 
-export function ChartDialog({ source, onSave, onClose }: ChartDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null)
+export function ChartDialog({ source, scope, onSave, onClose }: ChartDialogProps) {
+  const { components: { Button, Dialog, Input, SegmentedControl }, labels } = useEditorUI()
   const [form, setForm] = useState(() => initialForm(source))
   const isPie = form.type === 'pie' || form.type === 'donut'
-  const series = isPie ? ['Value'] : form.series
-
-  useEffect(() => {
-    const el = dialog.current!
-    // jsdom and very old webviews have no showModal.
-    if (!el.showModal) el.setAttribute('open', '')
-    else if (!el.open) el.showModal()
-  }, [])
-
-  // Close the modal before handing back: while it is open the editor can't take focus.
-  const cancel = () => { dialog.current?.close?.(); onClose() }
-  const save = () => { dialog.current?.close?.(); onSave(toSpec(form)) }
+  const series = isPie ? [labels.value] : form.series
+  // Inside the dialog there is no editor selection to protect.
+  const keep = () => {}
 
   const update = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }))
   const updateRow = (row: number, patch: Partial<Form['rows'][number]>) =>
@@ -73,48 +67,63 @@ export function ChartDialog({ source, onSave, onClose }: ChartDialogProps) {
     series: f.series.filter((_, i) => i !== at),
     rows: f.rows.map((r) => ({ ...r, values: r.values.filter((_, i) => i !== at) })),
   }))
+  const save = () => onSave(toSpec(form))
+  const typeLabels = { bar: labels.barChart, line: labels.lineChart, area: labels.areaChart, pie: labels.pieChart, donut: labels.donutChart }
 
   return (
-    <dialog
-      ref={dialog}
-      className="ink-dialog"
-      aria-label={source ? 'Edit chart' : 'Insert chart'}
-      onCancel={(e) => { e.preventDefault(); cancel() }}
-    >
-      <form onSubmit={(e) => { e.preventDefault(); save() }}>
-        <header>
-          <h2>{source ? 'Edit chart' : 'Insert chart'}</h2>
-          <button type="button" className="ink-icon-button" aria-label="Close" onClick={cancel}><X /></button>
-        </header>
-
-        <div className="ink-segmented" role="group" aria-label="Chart type">
-          {CHART_TYPES.map((type) => (
-            <button key={type} type="button" aria-pressed={form.type === type} onClick={() => update({ type })}>{type}</button>
-          ))}
+    <Dialog
+      title={source ? labels.editChartTitle : labels.insertChartTitle}
+      closeLabel={labels.close}
+      onClose={onClose}
+      onSubmit={save}
+      footer={
+        <div className="ink-scope ink-actions" data-theme={scope.theme} style={scope.style}>
+          <Button label={labels.row} icon={<Plus />} variant="outline" disabled={form.rows.length >= MAX_ROWS} onMouseDown={keep}
+            onClick={() => update({ rows: [...form.rows, { label: '', values: form.series.map(() => '0') }] })}>
+            {labels.row}
+          </Button>
+          {!isPie && (
+            <Button label={labels.series} icon={<Plus />} variant="outline" disabled={form.series.length >= MAX_SERIES} onMouseDown={keep} onClick={addSeries}>
+              {labels.series}
+            </Button>
+          )}
+          <span className="ink-push" />
+          <Button label={labels.cancel} variant="outline" onMouseDown={keep} onClick={onClose}>{labels.cancel}</Button>
+          <Button label={source ? labels.save : labels.insert} variant="primary" onMouseDown={keep} onClick={save}>
+            {source ? labels.save : labels.insert}
+          </Button>
         </div>
+      }
+    >
+      <div className="ink-scope ink-chart-form" data-theme={scope.theme} style={scope.style}>
+        <SegmentedControl
+          label={labels.chartType}
+          value={form.type}
+          options={CHART_TYPES.map((type) => ({ value: type, label: typeLabels[type] }))}
+          onChange={(type) => update({ type: type as ChartType })}
+        />
 
-        <label className="ink-field">
-          Title
-          <input className="ink-input" value={form.title} placeholder="Optional" onChange={(e) => update({ title: e.target.value })} />
-        </label>
+        <div className="ink-field">
+          <span>{labels.title}</span>
+          <Input label={labels.title} value={form.title} placeholder={labels.optional} onChange={(title) => update({ title })} />
+        </div>
 
         <div className="ink-grid">
           <table>
             <thead>
               <tr>
-                <th>Label</th>
+                <th>{labels.label}</th>
                 {series.map((name, s) => (
                   <th key={s}>
                     <div>
-                      <input
-                        className="ink-input"
-                        aria-label={`Series ${s + 1} name`}
+                      <Input
+                        label={`${labels.series} ${s + 1} ${labels.seriesName}`}
                         value={name}
                         disabled={isPie}
-                        onChange={(e) => update({ series: form.series.map((n, i) => (i === s ? e.target.value : n)) })}
+                        onChange={(next) => update({ series: form.series.map((n, i) => (i === s ? next : n)) })}
                       />
                       {!isPie && form.series.length > 1 && (
-                        <button type="button" className="ink-icon-button" aria-label={`Remove series ${s + 1}`} onClick={() => removeSeries(s)}><Trash2 /></button>
+                        <Button label={`${labels.removeSeries} ${s + 1}`} icon={<Trash2 />} variant="ghost" onMouseDown={keep} onClick={() => removeSeries(s)} />
                       )}
                     </div>
                   </th>
@@ -126,23 +135,22 @@ export function ChartDialog({ source, onSave, onClose }: ChartDialogProps) {
               {form.rows.map((row, r) => (
                 <tr key={r}>
                   <td>
-                    <input className="ink-input" aria-label={`Row ${r + 1} label`} value={row.label} onChange={(e) => updateRow(r, { label: e.target.value })} />
+                    <Input label={`${labels.row} ${r + 1} ${labels.label.toLowerCase()}`} value={row.label} onChange={(label) => updateRow(r, { label })} />
                   </td>
                   {series.map((_, s) => (
                     <td key={s}>
-                      <input
-                        className="ink-input"
+                      <Input
+                        label={`${labels.row} ${r + 1}, ${labels.series.toLowerCase()} ${s + 1}`}
                         type="number"
-                        step="any"
-                        aria-label={`Row ${r + 1}, series ${s + 1}`}
                         value={row.values[s] ?? ''}
-                        onChange={(e) => updateRow(r, { values: row.values.map((v, i) => (i === s ? e.target.value : v)) })}
+                        onChange={(next) => updateRow(r, { values: row.values.map((v, i) => (i === s ? next : v)) })}
                       />
                     </td>
                   ))}
                   <td>
                     {form.rows.length > 1 && (
-                      <button type="button" className="ink-icon-button" aria-label={`Remove row ${r + 1}`} onClick={() => update({ rows: form.rows.filter((_, i) => i !== r) })}><Trash2 /></button>
+                      <Button label={`${labels.removeRow} ${r + 1}`} icon={<Trash2 />} variant="ghost" onMouseDown={keep}
+                        onClick={() => update({ rows: form.rows.filter((_, i) => i !== r) })} />
                     )}
                   </td>
                 </tr>
@@ -150,25 +158,7 @@ export function ChartDialog({ source, onSave, onClose }: ChartDialogProps) {
             </tbody>
           </table>
         </div>
-
-        <footer>
-          <button
-            type="button"
-            className="ink-button"
-            disabled={form.rows.length >= MAX_ROWS}
-            onClick={() => update({ rows: [...form.rows, { label: '', values: form.series.map(() => '0') }] })}
-          >
-            <Plus /> Row
-          </button>
-          {!isPie && (
-            <button type="button" className="ink-button" disabled={form.series.length >= MAX_SERIES} onClick={addSeries}>
-              <Plus /> Series
-            </button>
-          )}
-          <button type="button" className="ink-button ink-push" onClick={cancel}>Cancel</button>
-          <button type="submit" className="ink-button ink-button-primary">{source ? 'Save' : 'Insert'}</button>
-        </footer>
-      </form>
-    </dialog>
+      </div>
+    </Dialog>
   )
 }

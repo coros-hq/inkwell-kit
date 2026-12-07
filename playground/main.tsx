@@ -5,7 +5,28 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
-import { InkwellKit, TOOLBAR_POSITIONS, type ToolbarPosition } from '../src'
+import { InkwellKit, TOOLBAR_POSITIONS, type EditorComponents, type ToolbarPosition } from '../src'
+
+/** The playground's own shadcn parts, plugged into the editor. */
+const OWN_COMPONENTS: Partial<EditorComponents> = {
+  Button: ({ label, icon, children, variant, pressed, disabled, onClick, onMouseDown }) => (
+    <Button
+      type="button"
+      variant={variant === 'primary' ? 'default' : variant}
+      className={pressed ? 'bg-accent' : undefined}
+      size="sm"
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      onMouseDown={onMouseDown}
+    >
+      {icon}
+      {children}
+    </Button>
+  ),
+  Checkbox: ({ checked, disabled, onChange }) => <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />,
+}
 
 const SAMPLE = `# Welcome
 
@@ -50,6 +71,7 @@ function App() {
   const [mode, setMode] = useState<'live' | 'source'>('live')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
+  const [ownComponents, setOwnComponents] = useState(false)
   const [opened, setOpened] = useState('')
   const [toolbarPosition, setToolbarPosition] = useState<ToolbarPosition>(() => {
     const saved = localStorage.getItem('toolbar-position') as ToolbarPosition
@@ -77,6 +99,10 @@ function App() {
           <Switch checked={readOnly} onCheckedChange={setReadOnly} />
           Read only
         </label>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Switch checked={ownComponents} onCheckedChange={setOwnComponents} />
+          Own components
+        </label>
         <span data-testid="status" className="ml-auto text-sm text-muted-foreground">
           {value.length} characters {opened}
         </span>
@@ -99,6 +125,7 @@ function App() {
           onChange={setValue}
           mode={mode}
           readOnly={readOnly}
+          components={ownComponents ? OWN_COMPONENTS : undefined}
           toolbarPosition={toolbarPosition}
           onToolbarPositionChange={(next) => {
             setToolbarPosition(next)

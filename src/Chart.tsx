@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { parseChartSpec, type ChartSpec } from './chartSpec.js'
+import { useState } from 'react'
+import type { ChartSpec } from './chartSpec.js'
+import { useEditorUI, type ChartProps } from './components.js'
 
 // Series colors are assigned in a fixed order, never by rank.
 const color = (i: number) => `var(--ink-chart-${(i % 8) + 1})`
@@ -160,41 +161,29 @@ function Pie({ spec }: { spec: ChartSpec }) {
   )
 }
 
-interface ChartProps {
-  source: string
-  /** Omitted when the editor is read only. */
-  onEdit?: () => void
-  onShowSource?: () => void
-}
-
-export function Chart({ source, onEdit, onShowSource }: ChartProps) {
+export function DefaultChart({ spec, error, onEdit, onShowSource }: ChartProps) {
+  const { components: { Button }, labels } = useEditorUI()
   const [showData, setShowData] = useState(false)
-  const { spec, error } = useMemo(() => {
-    try {
-      return { spec: parseChartSpec(source), error: '' }
-    } catch (e) {
-      return { spec: null, error: (e as Error).message }
-    }
-  }, [source])
+  const keep = (e: { preventDefault: () => void }) => e.preventDefault()
 
   const actions = onShowSource && (
     <div className="ink-chart-actions">
-      {spec && onEdit && <button type="button" className="ink-button" onClick={onEdit}>Edit</button>}
-      <button type="button" className="ink-button" onClick={onShowSource}>Source</button>
+      {spec && onEdit && <Button label={labels.chartEdit} variant="outline" onMouseDown={keep} onClick={onEdit}>{labels.chartEdit}</Button>}
+      <Button label={labels.chartSource} variant="outline" onMouseDown={keep} onClick={onShowSource}>{labels.chartSource}</Button>
     </div>
   )
 
   if (!spec) {
     return (
       <div className="ink-chart ink-chart-error">
-        Chart error: {error}
+        {labels.chartError}: {error}
         {actions}
       </div>
     )
   }
 
   const isPie = spec.type === 'pie' || spec.type === 'donut'
-  const series = spec.datasets.map((d, i) => d.label ?? (isPie ? 'Value' : `Series ${i + 1}`))
+  const series = spec.datasets.map((d, i) => d.label ?? (isPie ? labels.value : `${labels.series} ${i + 1}`))
   const legend = isPie ? spec.labels : series.slice(0, MAX_SERIES)
 
   return (
@@ -210,7 +199,7 @@ export function Chart({ source, onEdit, onShowSource }: ChartProps) {
         </ul>
       )}
       <button type="button" className="ink-chart-toggle" aria-expanded={showData} onClick={() => setShowData(!showData)}>
-        {showData ? 'Hide data' : 'Show data'}
+        {showData ? labels.hideData : labels.showData}
       </button>
       {showData && (
         <table className="ink-chart-data">

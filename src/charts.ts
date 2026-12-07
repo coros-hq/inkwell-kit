@@ -1,9 +1,10 @@
 import { Facet, type EditorState, type Range } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
-import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
-import { createElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { Chart } from './Chart.js'
+import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
+import { createElement, Fragment, useMemo, useRef } from 'react'
+import { parseChartSpec } from './chartSpec.js'
+import { useEditorUI } from './components.js'
+import { ReactWidget } from './portals.js'
 import { overlapsSelection, selectionAwareField, type SelectionSpan } from './tables.js'
 
 /** A request to open the chart builder. With `source`, `from`–`to` is the block being edited. */
@@ -38,9 +39,8 @@ function chartBlocks(state: EditorState): ChartBlock[] {
   return blocks
 }
 
-class ChartWidget extends WidgetType {
-  private root: Root | null = null
-  private observer: ResizeObserver | null = null
+class ChartWidget extends ReactWidget {
+  protected tag = 'div' as const
 
   constructor(readonly source: string, readonly readOnly: boolean) { super() }
 
@@ -52,46 +52,65 @@ class ChartWidget extends WidgetType {
   get estimatedHeight() { return 360 }
 
   toDOM(view: EditorView) {
-    const el = document.createElement('div')
+    const element = super.toDOM(view)
     // Padding, not margin: CodeMirror measures the widget's own box.
-    el.className = 'cm-chart-block'
-    const block = () => {
+    element.className = 'cm-chart-block'
+    return element
+  }
+
+  render(view: EditorView) {
+    // The element is looked up at click time, so the position is never stale.
+    const block = (target: Element) => {
+      const el = target.closest<HTMLElement>('.cm-chart-block')
+      if (!el) return
       const at = view.posAtDOM(el)
       return chartBlocks(view.state).find((b) => b.from <= at && at <= b.to)
     }
-    const onShowSource = () => {
-      const found = block()
-      if (!found) return
-      view.dispatch({ selection: { anchor: found.from }, scrollIntoView: true })
-      view.focus()
-    }
-    const onEdit = () => {
-      const found = block()
-      if (found) view.state.facet(chartBuilder)(found)
-    }
-    this.root = createRoot(el)
-    this.root.render(createElement(Chart, {
+    return createElement(ChartSlot, {
       source: this.source,
-      ...(this.readOnly ? {} : { onEdit, onShowSource }),
-    }))
-    // The height changes without an editor transaction (first paint, "Show data").
-    if (typeof ResizeObserver !== 'undefined') {
-      this.observer = new ResizeObserver(() => view.requestMeasure())
-      this.observer.observe(el)
+      readOnly: this.readOnly,
+      find: block,
+      onShowSource: (found: ChartBlock) => {
+        view.dispatch({ selection: { anchor: found.from }, scrollIntoView: true })
+        view.focus()
+      },
+      onEdit: (found: ChartBlock) => view.state.facet(chartBuilder)(found),
+    })
+  }
+}
+
+interface ChartSlotProps {
+  source: string
+  readOnly: boolean
+  find: (target: Element) => ChartBlock | undefined
+  onShowSource: (block: ChartBlock) => void
+  onEdit: (block: ChartBlock) => void
+}
+
+function ChartSlot({ source, readOnly, find, onShowSource, onEdit }: ChartSlotProps) {
+  const { components: { Chart } } = useEditorUI()
+  const anchor = useRef<HTMLSpanElement>(null)
+  const parsed = useMemo(() => {
+    try {
+      return { spec: parseChartSpec(source), error: '' }
+    } catch (e) {
+      return { spec: null, error: (e as Error).message }
     }
-    return el
+  }, [source])
+  const withBlock = (action: (block: ChartBlock) => void) => () => {
+    const found = anchor.current && find(anchor.current)
+    if (found) action(found)
   }
-
-  destroy() {
-    this.observer?.disconnect()
-    const root = this.root
-    this.root = null
-    // React cannot unmount synchronously while it is rendering.
-    if (root) queueMicrotask(() => root.unmount())
-  }
-
-  // The widget has its own controls; CodeMirror must not also move the caret.
-  ignoreEvent() { return true }
+  return createElement(
+    Fragment,
+    null,
+    createElement('span', { ref: anchor, hidden: true }),
+    createElement(Chart, {
+      ...parsed,
+      source,
+      ...(readOnly ? {} : { onEdit: withBlock(onEdit), onShowSource: withBlock(onShowSource) }),
+    }),
+  )
 }
 
 function buildChartDecorations(state: EditorState, spans: SelectionSpan[]): DecorationSet {

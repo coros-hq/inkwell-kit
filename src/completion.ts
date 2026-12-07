@@ -5,6 +5,8 @@ import { ALERT_META, ALERT_TYPES } from './alerts.js'
 import { chartBuilder } from './charts.js'
 import { editorConfig, type EditorConfig } from './config.js'
 import { noteReference } from './links.js'
+import { resolveFeatures, type Features } from './features.js'
+import { resolveLabels } from './labels.js'
 
 export interface SlashCommand {
   /** Typed to filter, without the slash. */
@@ -60,14 +62,15 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommand[] = [
   { name: 'italic', label: 'Italic', detail: '*italic text*', run: '**', cursor: 1, icon: 'ikitalic', boost: -1 },
 ]
 
-function alertSubmenu(from: number): CompletionResult {
+function alertSubmenu(from: number, config: EditorConfig): CompletionResult {
+  const labels = resolveLabels(config.labels)
   return {
     from,
     validFor: /^\/alert\/\w*$/,
     options: ALERT_TYPES.map((type, i) => ({
       label: `${ALERT_SUBMENU_PREFIX}${type}`,
-      displayLabel: ALERT_META[type].label,
-      detail: ALERT_META[type].hint,
+      displayLabel: labels[`${type}Alert`],
+      detail: labels.slash[`alert/${type}`]?.detail ?? ALERT_META[type].hint,
       type: `ikalert${type}`,
       boost: -i, // keep the Note → Caution order
       apply: (view: EditorView, _c: Completion, a: number, b: number) => {
@@ -85,18 +88,24 @@ function textBeforeCursor(context: CompletionContext) {
   return { line, before: context.state.sliceDoc(line.from, context.pos) }
 }
 
+/** Built-in commands that disappear with a feature. */
+const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', chart: 'charts', highlight: 'highlights' }
+
 function slashCompletion(context: CompletionContext): CompletionResult | null {
   const { line, before } = textBeforeCursor(context)
+  const config = context.state.facet(editorConfig)()
+  const features = resolveFeatures(config.features)
 
-  const sub = before.match(/^(\s*)\/alert\/\w*$/)
-  if (sub) return alertSubmenu(line.from + sub[1].length)
+  const sub = features.alerts ? before.match(/^(\s*)\/alert\/\w*$/) : null
+  if (sub) return alertSubmenu(line.from + sub[1].length, config)
 
   const match = before.match(/^(\s*)\/\w*$/)
   if (!match) return null
 
-  const custom = context.state.facet(editorConfig)().slashCommands
-  const commands =
-    typeof custom === 'function' ? custom(DEFAULT_SLASH_COMMANDS) : (custom ?? DEFAULT_SLASH_COMMANDS)
+  const defaults = DEFAULT_SLASH_COMMANDS.filter((cmd) => !NEEDS[cmd.name] || features[NEEDS[cmd.name]])
+    .map((cmd) => ({ ...cmd, ...config.labels?.slash?.[cmd.name] }))
+  const custom = config.slashCommands
+  const commands = typeof custom === 'function' ? custom(defaults) : (custom ?? defaults)
 
   return {
     from: line.from + match[1].length,
@@ -120,11 +129,12 @@ function slashCompletion(context: CompletionContext): CompletionResult | null {
 
 /** `@query` inserts a note reference; `[[query` inserts a wikilink. */
 async function linkCompletion(context: CompletionContext): Promise<CompletionResult | null> {
-  const search = context.state.facet(editorConfig)().links?.search
+  const config = context.state.facet(editorConfig)()
+  const search = config.links?.search
   if (!search) return null
 
   const { line, before } = textBeforeCursor(context)
-  const wiki = before.match(/(?<!!)\[\[([^\]\n|]*)$/)
+  const wiki = resolveFeatures(config.features).wikilinks ? before.match(/(?<!!)\[\[([^\]\n|]*)$/) : null
   const mention = wiki ? null : before.match(/(?:^|\s)@(\w*)$/)
   const match = wiki ?? mention
   if (!match) return null

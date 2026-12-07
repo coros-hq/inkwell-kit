@@ -3,9 +3,15 @@ import { ViewPlugin, Decoration, WidgetType, EditorView } from '@codemirror/view
 import type { DecorationSet, ViewUpdate } from '@codemirror/view'
 import type { Range } from '@codemirror/state'
 import { iconSvg } from './menuIcons.js'
-import { ALERT_META, ALERT_TYPES, parseAlertType, type AlertType } from './alerts.js'
+import { ALERT_TYPES, parseAlertType, type AlertType } from './alerts.js'
 import { NOTE_REF_RE, WIKILINK_RE } from './links.js'
 import { COLOR_TAG_RE } from './highlightMark.js'
+import { createElement } from 'react'
+import { editorConfig } from './config.js'
+import { resolveFeatures } from './features.js'
+import { resolveLabels } from './labels.js'
+import { useEditorUI } from './components.js'
+import { host, ReactWidget } from './portals.js'
 
 type SyntaxNodeLike = { name: string; parent: SyntaxNodeLike | null }
 
@@ -41,6 +47,34 @@ class CheckboxWidget extends WidgetType {
   ignoreEvent() { return false }
 }
 
+function CheckboxSlot({ checked, disabled, onChange }: { checked: boolean; disabled: boolean; onChange: () => void }) {
+  const { components: { Checkbox } } = useEditorUI()
+  return createElement(Checkbox, { checked, disabled, onChange })
+}
+
+/** The task box drawn by the app's own component. */
+class CustomCheckboxWidget extends ReactWidget {
+  constructor(readonly checked: boolean, readonly from: number, readonly to: number, readonly readOnly: boolean) { super() }
+  eq(other: CustomCheckboxWidget) {
+    return other.checked === this.checked && other.from === this.from && other.readOnly === this.readOnly
+  }
+  toDOM(view: EditorView) {
+    const element = super.toDOM(view)
+    element.className = 'cm-task-slot'
+    element.addEventListener('mousedown', (e) => e.preventDefault())
+    return element
+  }
+  render(view: EditorView) {
+    return createElement(CheckboxSlot, {
+      checked: this.checked,
+      disabled: this.readOnly,
+      onChange: () => {
+        if (!view.state.readOnly) view.dispatch({ changes: { from: this.from, to: this.to, insert: this.checked ? '[ ]' : '[x]' } })
+      },
+    })
+  }
+}
+
 // ─── Obsidian [[wikilinks]] ───────────────────────────────────────────────────
 // Styles `[[Target|alias]]` as a link. Off the active line the brackets and
 // target are concealed so only the alias/target text shows; clicks are handled
@@ -50,6 +84,7 @@ function buildWikiLinkDecorations(view: EditorView): DecorationSet {
   const decos: Range<Decoration>[] = []
   const active = activeLineSet(view)
   const tree = syntaxTree(view.state)
+  const { wikilinks } = resolveFeatures(view.state.facet(editorConfig)().features)
   for (const { from, to } of view.visibleRanges) {
     let pos = from
     while (pos <= to) {
@@ -65,7 +100,7 @@ function buildWikiLinkDecorations(view: EditorView): DecorationSet {
       }
       const re = new RegExp(WIKILINK_RE.source, 'g')
       let m: RegExpExecArray | null
-      while ((m = re.exec(line.text))) {
+      while (wikilinks && (m = re.exec(line.text))) {
         const start = line.from + m.index
         const end = start + m[0].length
         const inCode = ['InlineCode', 'FencedCode', 'CodeText', 'CodeBlock'].some(n => {
@@ -152,14 +187,13 @@ class OrderedMarkWidget extends WidgetType {
 const ALERT_LINE_RE = /^([ \t]*>[ \t]?)(\[!(note|tip|important|warning|caution)\])([ \t]*)(.*)$/i
 
 class AlertTitleWidget extends WidgetType {
-  constructor(readonly type: AlertType, readonly showLabel: boolean) { super() }
-  eq(other: AlertTitleWidget) { return other.type === this.type && other.showLabel === this.showLabel }
+  constructor(readonly type: AlertType, readonly label: string) { super() }
+  eq(other: AlertTitleWidget) { return other.type === this.type && other.label === this.label }
   toDOM() {
-    const { label } = ALERT_META[this.type]
     const span = document.createElement('span')
     span.className = 'cm-alert-title'
     span.innerHTML = iconSvg(`ikalert${this.type}`, 16)
-    if (this.showLabel) span.append(label)
+    if (this.label) span.append(this.label)
     else span.style.marginRight = '0.45rem'
     return span
   }
@@ -176,31 +210,57 @@ class HorizontalRuleWidget extends WidgetType {
   ignoreEvent() { return false }
 }
 
+/** The text of a fenced block, without the fence lines. */
+function codeIn(view: EditorView, from: number, to: number): string {
+  const doc = view.state.doc
+  const first = doc.lineAt(Math.min(from, doc.length)).number
+  const last = doc.lineAt(Math.min(to, doc.length)).number
+  const lines: string[] = []
+  for (let l = first + 1; l <= last; l++) {
+    const text = doc.line(l).text
+    if (l === last && /^\s*(`{3,}|~{3,})\s*$/.test(text)) break
+    lines.push(text)
+  }
+  return lines.join('\n')
+}
+
+function CodeActionsSlot({ language, getCode }: { language: string; getCode: () => string }) {
+  const { components: { CodeBlockActions } } = useEditorUI()
+  return createElement(CodeBlockActions, { language, getCode })
+}
+
+class CustomCodeActionsWidget extends ReactWidget {
+  constructor(readonly from: number, readonly to: number, readonly language: string) { super() }
+  eq(other: CustomCodeActionsWidget) {
+    return other.from === this.from && other.to === this.to && other.language === this.language
+  }
+  toDOM(view: EditorView) {
+    const element = super.toDOM(view)
+    element.className = 'cm-code-actions'
+    element.addEventListener('mousedown', (e) => e.preventDefault())
+    return element
+  }
+  render(view: EditorView) {
+    return createElement(CodeActionsSlot, { language: this.language, getCode: () => codeIn(view, this.from, this.to) })
+  }
+}
+
 // "Copy" button pinned to the top-right of a fenced code block. Reads the code
 // from the document at click time (fence lines excluded) so it never goes stale.
 class CodeCopyWidget extends WidgetType {
-  constructor(readonly from: number, readonly to: number) { super() }
-  eq(other: CodeCopyWidget) { return other.from === this.from && other.to === this.to }
+  constructor(readonly from: number, readonly to: number, readonly label: string, readonly copied: string) { super() }
+  eq(other: CodeCopyWidget) { return other.from === this.from && other.to === this.to && other.label === this.label }
   toDOM(view: EditorView) {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'cm-code-copy'
-    btn.textContent = 'Copy'
+    btn.textContent = this.label
     btn.addEventListener('mousedown', (e) => {
       e.preventDefault()
       e.stopPropagation()
-      const doc = view.state.doc
-      const first = doc.lineAt(this.from).number
-      const last = doc.lineAt(Math.min(this.to, doc.length)).number
-      const lines: string[] = []
-      for (let l = first + 1; l <= last; l++) {
-        const text = doc.line(l).text
-        if (l === last && /^\s*(`{3,}|~{3,})\s*$/.test(text)) break
-        lines.push(text)
-      }
-      navigator.clipboard.writeText(lines.join('\n'))
-      btn.textContent = 'Copied!'
-      setTimeout(() => { btn.textContent = 'Copy' }, 2000)
+      void navigator.clipboard.writeText(codeIn(view, this.from, this.to))
+      btn.textContent = this.copied
+      setTimeout(() => { btn.textContent = this.label }, 2000)
     })
     return btn
   }
@@ -245,6 +305,10 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
   const decos: Range<Decoration>[] = []
   const alertMarkers: [number, number][] = []
   const activeLines = activeLineSet(view)
+  const config = view.state.facet(editorConfig)()
+  const features = resolveFeatures(config.features)
+  const labels = resolveLabels(config.labels)
+  const { has } = view.state.facet(host)
 
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(view.state).iterate({
@@ -256,13 +320,16 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
         if (node.name === 'FencedCode') {
           decorateBlockLines(view, decos, node.from, node.to, 'cm-line-codeblock', 'cm-line-codeblock-first', 'cm-line-codeblock-last')
           const firstLine = view.state.doc.lineAt(node.from)
-          decos.push(Decoration.widget({ widget: new CodeCopyWidget(node.from, node.to), side: 1 }).range(firstLine.to))
+          const widget = has('CodeBlockActions')
+            ? new CustomCodeActionsWidget(node.from, node.to, firstLine.text.replace(/^\s*(`{3,}|~{3,})\s*/, '').trim())
+            : new CodeCopyWidget(node.from, node.to, labels.copy, labels.copied)
+          decos.push(Decoration.widget({ widget, side: 1 }).range(firstLine.to))
           return
         }
         if (node.name === 'Blockquote') {
           const firstLine = view.state.doc.lineAt(node.from)
           const m = node.node.parent?.name === 'Blockquote' ? null : firstLine.text.match(ALERT_LINE_RE)
-          if (!m || !(ALERT_TYPES as readonly string[]).includes(m[3].toLowerCase())) {
+          if (!features.alerts || !m || !(ALERT_TYPES as readonly string[]).includes(m[3].toLowerCase())) {
             decorateBlockLines(view, decos, node.from, node.to, 'cm-line-blockquote')
           } else {
             const type = parseAlertType(m[3])
@@ -271,7 +338,7 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
               const markerFrom = firstLine.from + m[1].length
               const markerTo = markerFrom + m[2].length + m[4].length
               const title = m[5].trim()
-              decos.push(Decoration.replace({ widget: new AlertTitleWidget(type, !title) }).range(markerFrom, markerTo))
+              decos.push(Decoration.replace({ widget: new AlertTitleWidget(type, title ? '' : labels[`${type}Alert`]) }).range(markerFrom, markerTo))
               if (title) decos.push(Decoration.mark({ class: 'cm-alert-custom-title' }).range(markerTo, firstLine.to))
               // The parser reads `[!NOTE]` as a link; don't also conceal its brackets.
               alertMarkers.push([markerFrom, markerTo])
@@ -283,7 +350,10 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
         // the active line (the widget's mousedown doesn't move the caret).
         if (node.name === 'TaskMarker') {
           const checked = /x/i.test(view.state.sliceDoc(node.from, node.to))
-          decos.push(Decoration.replace({ widget: new CheckboxWidget(checked, node.from, node.to) }).range(node.from, node.to))
+          const widget = has('Checkbox')
+            ? new CustomCheckboxWidget(checked, node.from, node.to, view.state.readOnly)
+            : new CheckboxWidget(checked, node.from, node.to)
+          decos.push(Decoration.replace({ widget }).range(node.from, node.to))
           const lineEnd = view.state.doc.lineAt(node.to).to
           if (checked && lineEnd > node.to) {
             decos.push(Decoration.mark({ class: 'cm-task-done' }).range(node.to, lineEnd))
@@ -370,7 +440,7 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
     const text = view.state.doc.sliceString(from, to)
     COLOR_TAG_RE.lastIndex = 0
     let m: RegExpExecArray | null
-    while ((m = COLOR_TAG_RE.exec(text)) !== null) {
+    while (features.highlights && (m = COLOR_TAG_RE.exec(text)) !== null) {
       const start = from + m.index
       const openEnd = start + m[1].length
       const closeStart = start + m[0].length - m[4].length

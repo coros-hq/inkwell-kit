@@ -1,8 +1,17 @@
 import './styles.css'
 
-export { InkwellKit } from './InkwellKit.js'
+export { InkwellKit, useEditorState } from './InkwellKit.js'
 export type { InkwellKitProps, InkwellKitHandle, ThemeMode, ThemeOptions } from './InkwellKit.js'
-export { TOOLBAR_POSITIONS, type ToolbarPosition } from './Toolbar.js'
+export { DEFAULT_TOOLBAR, TOOLBAR_POSITIONS } from './Toolbar.js'
+export type { CustomToolbarItem, ToolbarApi, ToolbarItem, ToolbarPosition } from './Toolbar.js'
+export { COMMANDS, runCommand, type CommandId, type EditorSnapshot } from './commands.js'
+export { DEFAULT_COMPONENTS, MenuIcon } from './components.js'
+export type {
+  EditorComponents, ButtonProps, MenuProps, MenuItemProps, DialogProps, InputProps, SegmentedControlProps,
+  SlashMenuProps, SlashMenuItem, CheckboxProps, CodeBlockActionsProps, ChartProps, Side,
+} from './components.js'
+export { DEFAULT_LABELS, type Labels } from './labels.js'
+export type { Features } from './features.js'
 export { DEFAULT_SLASH_COMMANDS, type SlashCommand } from './completion.js'
 export type { ChartSpec, ChartType, ChartDataset } from './chartSpec.js'
 export type { LinkAdapter, LinkSuggestion, LinkTarget } from './links.js'

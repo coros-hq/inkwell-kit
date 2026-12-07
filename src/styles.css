@@ -1,6 +1,6 @@
 /* Defaults use :where() so any host rule on .inkwellkit-root overrides them.
    `--ink-auto-*` is what hostTheme.ts found in the app; the fallbacks are shadcn neutral. */
-:where(.inkwellkit-root) {
+:where(.inkwellkit-root, .ink-scope:not(.inkwellkit-root .ink-scope)) {
   color-scheme: light;
   --ink-background: var(--ink-auto-background, oklch(1 0 0));
   --ink-foreground: var(--ink-auto-foreground, oklch(0.145 0 0));
@@ -34,7 +34,7 @@
   --ink-padding: 32px 40px 96px;
 }
 
-:where(.inkwellkit-root[data-theme='dark']) {
+:where(.inkwellkit-root[data-theme='dark'], .ink-scope[data-theme='dark']:not(.inkwellkit-root .ink-scope)) {
   color-scheme: dark;
   --ink-background: var(--ink-auto-background, oklch(0.145 0 0));
   --ink-foreground: var(--ink-auto-foreground, oklch(0.985 0 0));
@@ -108,7 +108,7 @@
   right: 8px;
   height: 26px;
   padding: 0 10px;
-  opacity: 0;
+  opacity: 0.55;
   transition: opacity 0.15s, background-color 0.15s;
   font-family: var(--ink-font);
   font-size: 12px;
@@ -313,7 +313,7 @@
   --ink-chart-7: var(--ink-auto-chart-7, #4a3aa7);
   --ink-chart-8: var(--ink-auto-chart-8, #e34948);
 }
-:where(.inkwellkit-root[data-theme='dark']) {
+:where(.inkwellkit-root[data-theme='dark'], .ink-scope[data-theme='dark']:not(.inkwellkit-root .ink-scope)) {
   --ink-chart-1: var(--ink-auto-chart-1, #3987e5);
   --ink-chart-2: var(--ink-auto-chart-2, #d95926);
   --ink-chart-3: var(--ink-auto-chart-3, #199e70);
@@ -401,8 +401,8 @@
 .inkwellkit-root .ink-chart-data th { font-weight: 500; color: var(--ink-muted-foreground); }
 
 /* ─── Buttons, inputs and the chart builder dialog ───────────────────────── */
-.inkwellkit-root .ink-button,
-.inkwellkit-root .ink-icon-button {
+:is(.inkwellkit-root, .ink-scope) .ink-button,
+:is(.inkwellkit-root, .ink-scope) .ink-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -416,12 +416,12 @@
   border-radius: calc(var(--ink-radius) * 0.8);
   cursor: pointer;
 }
-.inkwellkit-root .ink-button:hover,
-.inkwellkit-root .ink-icon-button:hover { background: var(--ink-hover); }
-.inkwellkit-root .ink-button:disabled { opacity: 0.5; pointer-events: none; }
-.inkwellkit-root .ink-button svg,
-.inkwellkit-root .ink-icon-button svg { width: 14px; height: 14px; }
-.inkwellkit-root .ink-icon-button {
+:is(.inkwellkit-root, .ink-scope) .ink-button:hover,
+:is(.inkwellkit-root, .ink-scope) .ink-icon-button:hover { background: var(--ink-hover); }
+:is(.inkwellkit-root, .ink-scope) .ink-button:disabled { opacity: 0.5; pointer-events: none; }
+:is(.inkwellkit-root, .ink-scope) .ink-button svg,
+:is(.inkwellkit-root, .ink-scope) .ink-icon-button svg { width: 14px; height: 14px; }
+:is(.inkwellkit-root, .ink-scope) .ink-icon-button {
   width: 28px;
   height: 28px;
   padding: 0;
@@ -430,14 +430,14 @@
   background: transparent;
   color: var(--ink-muted-foreground);
 }
-.inkwellkit-root .ink-button-primary,
-.inkwellkit-root .ink-button-primary:hover {
+:is(.inkwellkit-root, .ink-scope) .ink-button-primary,
+:is(.inkwellkit-root, .ink-scope) .ink-button-primary:hover {
   color: var(--ink-primary-foreground);
   background: var(--ink-accent);
   border-color: var(--ink-accent);
 }
-.inkwellkit-root .ink-button-primary:hover { opacity: 0.9; }
-.inkwellkit-root .ink-input {
+:is(.inkwellkit-root, .ink-scope) .ink-button-primary:hover { opacity: 0.9; }
+:is(.inkwellkit-root, .ink-scope) .ink-input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -449,8 +449,8 @@
   border: 1px solid var(--ink-input);
   border-radius: calc(var(--ink-radius) * 0.8);
 }
-.inkwellkit-root .ink-input:disabled { opacity: 0.5; }
-.inkwellkit-root :is(.ink-button, .ink-icon-button, .ink-input, .ink-chart-toggle, .ink-segmented button):focus-visible {
+:is(.inkwellkit-root, .ink-scope) .ink-input:disabled { opacity: 0.5; }
+:is(.inkwellkit-root, .ink-scope) :is(.ink-button, .ink-icon-button, .ink-input, .ink-chart-toggle, .ink-segmented button):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--ink-ring) 50%, transparent);
   outline-offset: 0;
 }
@@ -473,14 +473,14 @@
 .inkwellkit-root .ink-dialog header { display: flex; align-items: center; justify-content: space-between; }
 .inkwellkit-root .ink-dialog h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .inkwellkit-root .ink-dialog footer { display: flex; flex-wrap: wrap; gap: 8px; }
-.inkwellkit-root .ink-push { margin-left: auto; }
-.inkwellkit-root .ink-segmented {
+:is(.inkwellkit-root, .ink-scope) .ink-push { margin-left: auto; }
+:is(.inkwellkit-root, .ink-scope) .ink-segmented {
   display: flex;
   padding: 3px;
   background: var(--ink-muted);
   border-radius: var(--ink-radius);
 }
-.inkwellkit-root .ink-segmented button {
+:is(.inkwellkit-root, .ink-scope) .ink-segmented button {
   flex: 1;
   height: 28px;
   font: 500 13px var(--ink-font);
@@ -491,19 +491,19 @@
   border-radius: calc(var(--ink-radius) * 0.8);
   cursor: pointer;
 }
-.inkwellkit-root .ink-segmented button[aria-pressed='true'] {
+:is(.inkwellkit-root, .ink-scope) .ink-segmented button[aria-pressed='true'] {
   color: var(--ink-foreground);
   background: var(--ink-background);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
 }
-.inkwellkit-root .ink-field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
-.inkwellkit-root .ink-grid { overflow-x: auto; }
-.inkwellkit-root .ink-grid table { width: 100%; border-collapse: collapse; }
-.inkwellkit-root .ink-grid th,
-.inkwellkit-root .ink-grid td { min-width: 90px; padding: 3px; text-align: left; font-weight: 500; }
-.inkwellkit-root .ink-grid th:last-child,
-.inkwellkit-root .ink-grid td:last-child { min-width: 28px; width: 28px; }
-.inkwellkit-root .ink-grid th div { display: flex; align-items: center; gap: 4px; }
+:is(.inkwellkit-root, .ink-scope) .ink-field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+:is(.inkwellkit-root, .ink-scope) .ink-grid { overflow-x: auto; }
+:is(.inkwellkit-root, .ink-scope) .ink-grid table { width: 100%; border-collapse: collapse; }
+:is(.inkwellkit-root, .ink-scope) .ink-grid th,
+:is(.inkwellkit-root, .ink-scope) .ink-grid td { min-width: 90px; padding: 3px; text-align: left; font-weight: 500; }
+:is(.inkwellkit-root, .ink-scope) .ink-grid th:last-child,
+:is(.inkwellkit-root, .ink-scope) .ink-grid td:last-child { min-width: 28px; width: 28px; }
+:is(.inkwellkit-root, .ink-scope) .ink-grid th div { display: flex; align-items: center; gap: 4px; }
 
 /* ─── Toolbar ────────────────────────────────────────────────────────────── */
 .inkwellkit-root .ink-toolbar-wrap { display: flex; flex-shrink: 0; min-width: 0; min-height: 0; }
@@ -522,11 +522,10 @@
 .inkwellkit-root .ink-toolbar > :first-child { margin-inline-start: auto; }
 .inkwellkit-root .ink-toolbar > :last-child { margin-inline-end: auto; }
 .inkwellkit-root .ink-tool-group { display: flex; flex-shrink: 0; gap: 2px; }
-.inkwellkit-root .ink-tool-group + .ink-tool-group {
-  margin-inline-start: 6px;
-  padding-inline-start: 6px;
-  border-inline-start: 1px solid var(--ink-border);
-}
+.inkwellkit-root .ink-tool-group { align-items: center; }
+.inkwellkit-root .ink-tool-group + .ink-tool-group { margin-inline-start: 4px; }
+.inkwellkit-root .ink-separator { width: 1px; height: 20px; margin-inline-end: 4px; background: var(--ink-border); flex-shrink: 0; }
+.inkwellkit-root .ink-anchor { display: inline-flex; }
 .inkwellkit-root[data-toolbar='top'] .ink-toolbar { border-bottom: 1px solid var(--ink-border); }
 .inkwellkit-root[data-toolbar='bottom'] .ink-toolbar { border-top: 1px solid var(--ink-border); }
 
@@ -534,17 +533,12 @@
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) :is(.ink-toolbar, .ink-tool-group) { flex-direction: column; }
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-toolbar > :first-child { margin: auto 0 0; }
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-toolbar > :last-child { margin-bottom: auto; }
-.inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-tool-group + .ink-tool-group {
-  margin: 6px 0 0;
-  padding: 6px 0 0;
-  border-inline-start: 0;
-  border-top: 1px solid var(--ink-border);
-}
+.inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-tool-group + .ink-tool-group { margin-inline-start: 0; }
+.inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-separator { width: 20px; height: 1px; margin: 4px 0; }
 /* Shorter buttons so the whole side bar fits a laptop-height window. */
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-toolbar { padding-block: 4px; }
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-tool-group { gap: 0; }
 .inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-tool { height: 28px; }
-.inkwellkit-root:is([data-toolbar='left'], [data-toolbar='right']) .ink-tool-group + .ink-tool-group { margin-top: 4px; padding-top: 4px; }
 .inkwellkit-root[data-toolbar='left'] .ink-toolbar { border-inline-end: 1px solid var(--ink-border); }
 .inkwellkit-root[data-toolbar='right'] .ink-toolbar { border-inline-start: 1px solid var(--ink-border); }
 
@@ -610,5 +604,14 @@
   font: 400 13px var(--ink-font);
   color: var(--ink-popover-foreground);
 }
-.inkwellkit-root .ink-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; justify-items: center; }
-.inkwellkit-root .ink-swatch span { width: 16px; height: 16px; border-radius: 50%; }
+.ink-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; justify-items: center; }
+.ink-swatch span { width: 16px; height: 16px; border-radius: 50%; }
+
+/* Slots */
+.inkwellkit-root .cm-task-slot { display: inline-flex; vertical-align: middle; margin-inline-end: 4px; }
+.inkwellkit-root .cm-code-actions { position: absolute; top: 6px; right: 8px; }
+.inkwellkit-root[data-slash='custom'] .cm-tooltip-autocomplete { display: none !important; }
+.inkwellkit-root .ink-slash-layer { position: absolute; z-index: 30; overflow: auto; }
+.inkwellkit-root .ink-slash { position: static; }
+.ink-chart-form { display: flex; flex-direction: column; gap: 16px; font-family: var(--ink-font); font-size: 14px; }
+.ink-actions { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; }
