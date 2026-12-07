@@ -3,50 +3,50 @@ import { createRef } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { InkwellEditor, type InkwellEditorHandle, type InkwellEditorProps } from '../src'
+import { InkwellKit, type InkwellKitHandle, type InkwellKitProps } from '../src'
 import { linkAt, noteReference } from '../src/links'
 import { resolveHostTheme, type HostStyles } from '../src/hostTheme'
 import { chartBlock, parseChartSpec, type ChartSpec } from '../src/chartSpec'
 
 afterEach(cleanup)
 
-const type = (handle: InkwellEditorHandle, text: string) => act(() => handle.insert(text))
+const type = (handle: InkwellKitHandle, text: string) => act(() => handle.insert(text))
 
-describe('InkwellEditor', () => {
+describe('InkwellKit', () => {
   it('reports user edits', () => {
-    const ref = createRef<InkwellEditorHandle>()
+    const ref = createRef<InkwellKitHandle>()
     const onChange = vi.fn()
-    render(<InkwellEditor ref={ref} defaultValue="" onChange={onChange} />)
+    render(<InkwellKit ref={ref} defaultValue="" onChange={onChange} />)
     type(ref.current!, 'hello')
     expect(onChange).toHaveBeenCalledExactlyOnceWith('hello')
   })
 
   it('does not call onChange when value changes from outside', () => {
-    const ref = createRef<InkwellEditorHandle>()
+    const ref = createRef<InkwellKitHandle>()
     const onChange = vi.fn()
-    const view = render(<InkwellEditor ref={ref} value="one" onChange={onChange} />)
-    view.rerender(<InkwellEditor ref={ref} value="two" onChange={onChange} />)
+    const view = render(<InkwellKit ref={ref} value="one" onChange={onChange} />)
+    view.rerender(<InkwellKit ref={ref} value="two" onChange={onChange} />)
     expect(ref.current!.getValue()).toBe('two')
     expect(onChange).not.toHaveBeenCalled()
   })
 
   it('ignores a late echo of text the user has typed past', () => {
-    const ref = createRef<InkwellEditorHandle>()
+    const ref = createRef<InkwellKitHandle>()
     const onChange = vi.fn()
-    const view = render(<InkwellEditor ref={ref} value="" onChange={onChange} />)
+    const view = render(<InkwellKit ref={ref} value="" onChange={onChange} />)
     type(ref.current!, 'a')
     type(ref.current!, 'b')
     const typed = ref.current!.getValue()
-    view.rerender(<InkwellEditor ref={ref} value={onChange.mock.calls[0][0]} onChange={onChange} />)
+    view.rerender(<InkwellKit ref={ref} value={onChange.mock.calls[0][0]} onChange={onChange} />)
     expect(ref.current!.getValue()).toBe(typed)
   })
 
   it('keeps two instances independent', () => {
-    const a = createRef<InkwellEditorHandle>()
-    const b = createRef<InkwellEditorHandle>()
+    const a = createRef<InkwellKitHandle>()
+    const b = createRef<InkwellKitHandle>()
     const onA = vi.fn()
     const onB = vi.fn()
-    render(<><InkwellEditor ref={a} onChange={onA} /><InkwellEditor ref={b} onChange={onB} /></>)
+    render(<><InkwellKit ref={a} onChange={onA} /><InkwellKit ref={b} onChange={onB} /></>)
     type(a.current!, 'x')
     expect(onA).toHaveBeenCalledOnce()
     expect(onB).not.toHaveBeenCalled()
@@ -54,19 +54,19 @@ describe('InkwellEditor', () => {
   })
 
   it('blocks edits when read only, but still follows value', () => {
-    const ref = createRef<InkwellEditorHandle>()
-    const view = render(<InkwellEditor ref={ref} value="locked" readOnly />)
+    const ref = createRef<InkwellKitHandle>()
+    const view = render(<InkwellKit ref={ref} value="locked" readOnly />)
     type(ref.current!, 'nope')
     expect(ref.current!.getValue()).toBe('locked')
-    view.rerender(<InkwellEditor ref={ref} value="updated" readOnly />)
+    view.rerender(<InkwellKit ref={ref} value="updated" readOnly />)
     expect(ref.current!.getValue()).toBe('updated')
   })
 
   it('keeps the same editor when theme and mode change', () => {
-    const ref = createRef<InkwellEditorHandle>()
-    const view = render(<InkwellEditor ref={ref} />)
+    const ref = createRef<InkwellKitHandle>()
+    const view = render(<InkwellKit ref={ref} />)
     const first = ref.current!.view
-    view.rerender(<InkwellEditor ref={ref} theme="dark" mode="source" />)
+    view.rerender(<InkwellKit ref={ref} theme="dark" mode="source" />)
     expect(ref.current!.view).toBe(first)
   })
 })
@@ -102,17 +102,17 @@ describe('charts', () => {
   })
 
   it('draws a chart block in live mode only', async () => {
-    const view = render(<InkwellEditor defaultValue={doc} />)
+    const view = render(<InkwellKit defaultValue={doc} />)
     await act(async () => {})
     expect(view.container.querySelector('.ink-chart svg')).not.toBeNull()
-    view.rerender(<InkwellEditor defaultValue={doc} mode="source" />)
+    view.rerender(<InkwellKit defaultValue={doc} mode="source" />)
     await act(async () => {})
     expect(view.container.querySelector('.ink-chart')).toBeNull()
   })
 
   it('saves an edit from the builder back into the same block', async () => {
-    const ref = createRef<InkwellEditorHandle>()
-    const view = render(<InkwellEditor ref={ref} defaultValue={doc} />)
+    const ref = createRef<InkwellKitHandle>()
+    const view = render(<InkwellKit ref={ref} defaultValue={doc} />)
     await act(async () => {})
     fireEvent.click(view.getByText('Edit'))
     fireEvent.change(view.getByLabelText('Row 1, series 1'), { target: { value: '7' } })
@@ -121,7 +121,7 @@ describe('charts', () => {
   })
 
   it('offers no editing controls when read only', async () => {
-    const view = render(<InkwellEditor defaultValue={doc} readOnly />)
+    const view = render(<InkwellKit defaultValue={doc} readOnly />)
     await act(async () => {})
     expect(view.container.querySelector('.ink-chart')).not.toBeNull()
     expect(view.queryByText('Edit')).toBeNull()
@@ -129,9 +129,9 @@ describe('charts', () => {
 })
 
 describe('toolbar', () => {
-  const setup = (value: string, props: Partial<InkwellEditorProps> = {}) => {
-    const ref = createRef<InkwellEditorHandle>()
-    const view = render(<InkwellEditor ref={ref} defaultValue={value} {...props} />)
+  const setup = (value: string, props: Partial<InkwellKitProps> = {}) => {
+    const ref = createRef<InkwellKitHandle>()
+    const view = render(<InkwellKit ref={ref} defaultValue={value} {...props} />)
     const click = (name: string) => fireEvent.click(view.getByLabelText(name))
     const selectAll = () => act(() => ref.current!.view!.dispatch({ selection: { anchor: 0, head: value.length } }))
     return { ref, view, click, selectAll }
@@ -160,7 +160,7 @@ describe('toolbar', () => {
     click('Toolbar position')
     fireEvent.click(view.getByText('Dock left'))
     expect(onMove).toHaveBeenCalledExactlyOnceWith('left')
-    expect(view.container.querySelector('.inkwell-root')!.getAttribute('data-toolbar')).toBe('left')
+    expect(view.container.querySelector('.inkwellkit-root')!.getAttribute('data-toolbar')).toBe('left')
   })
 
   it('is hidden when turned off or read only', () => {

@@ -6,7 +6,7 @@ import type { Range } from '@codemirror/state'
 
 // ─── Syntax Highlight Style ──────────────────────────────────────────────────
 
-export const inkwellHighlightStyle = HighlightStyle.define([
+export const inkwellKitHighlightStyle = HighlightStyle.define([
   {
     tag: [tags.heading1, tags.heading2, tags.heading3, tags.heading4, tags.heading5, tags.heading6],
     fontWeight: '600',
@@ -30,13 +30,13 @@ export const inkwellHighlightStyle = HighlightStyle.define([
   { tag: tags.meta, color: 'var(--ink-muted-foreground)' },
 ])
 
-export const markdownHighlighting = syntaxHighlighting(inkwellHighlightStyle)
+export const markdownHighlighting = syntaxHighlighting(inkwellKitHighlightStyle)
 
 // Fenced code blocks embed a real language grammar (see `codeLanguages` on the
 // markdown() extension in MarkdownEditor) whose tokens — keywords, strings,
-// numbers, comments — aren't covered by inkwellHighlightStyle above. Both
+// numbers, comments — aren't covered by inkwellKitHighlightStyle above. Both
 // styles run as active (non-fallback) highlighters; CodeMirror emits the union
-// of their classes, so this only adds colour for tags inkwellHighlightStyle
+// of their classes, so this only adds colour for tags inkwellKitHighlightStyle
 // leaves unstyled (keywords, strings, numbers, function/type names, …). It
 // must NOT be registered with `{ fallback: true }` — a fallback highlighter is
 // ignored entirely whenever any non-fallback one (markdownHighlighting) exists.

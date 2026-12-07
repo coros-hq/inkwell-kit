@@ -104,7 +104,7 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
 // ─── Live markdown preview (Normal mode WYSIWYG) ─────────────────────────────
 // Conceals the raw delimiter characters (#, **, ~~, `, >, [](url), list marks)
 // so the note reads as formatted text with no visible markdown — the styling
-// itself comes from inkwellHighlightStyle above, which already tags the
+// itself comes from inkwellKitHighlightStyle above, which already tags the
 // remaining text as heading/strong/emphasis/etc. Marks on the line the cursor
 // is currently on are revealed so they stay editable, matching the standard
 // "live preview" pattern (Obsidian, Typora).

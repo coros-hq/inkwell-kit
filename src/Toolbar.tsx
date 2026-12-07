@@ -63,7 +63,7 @@ function Popover({ anchor, position, children }: { anchor: HTMLElement; position
 
   useLayoutEffect(() => {
     const el = ref.current!
-    const bounds = el.closest('.inkwell-root')!.getBoundingClientRect()
+    const bounds = el.closest('.inkwellkit-root')!.getBoundingClientRect()
     // The positioned ancestor is the editor, or the bar's wrapper when floating.
     const origin = (el.offsetParent ?? el.parentElement!).getBoundingClientRect()
     const a = anchor.getBoundingClientRect()

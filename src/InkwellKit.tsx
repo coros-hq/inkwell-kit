@@ -29,7 +29,7 @@ export interface ThemeOptions {
   tokens?: Record<string, string>
 }
 
-export interface InkwellEditorProps extends EditorConfig {
+export interface InkwellKitProps extends EditorConfig {
   /** Markdown text. Pass with `onChange` for a controlled editor. */
   value?: string
   /** Starting text for an uncontrolled editor. */
@@ -56,7 +56,7 @@ export interface InkwellEditorProps extends EditorConfig {
   'aria-label'?: string
 }
 
-export interface InkwellEditorHandle {
+export interface InkwellKitHandle {
   focus: () => void
   getValue: () => string
   /** Replaces the selection. Counts as a user edit. */
@@ -170,7 +170,7 @@ const darkExtension = (dark: boolean) =>
     dark,
   })
 
-export const InkwellEditor = forwardRef<InkwellEditorHandle, InkwellEditorProps>(function InkwellEditor(props, ref) {
+export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function InkwellKit(props, ref) {
   const {
     value, defaultValue, mode = 'live', theme = 'auto', readOnly = false, placeholder, extensions,
     className, style, 'aria-label': ariaLabel = 'Markdown editor',
@@ -362,14 +362,14 @@ export const InkwellEditor = forwardRef<InkwellEditorHandle, InkwellEditorProps>
   return (
     <div
       ref={rootRef}
-      className={className ? `inkwell-root ${className}` : 'inkwell-root'}
+      className={className ? `inkwellkit-root ${className}` : 'inkwellkit-root'}
       data-theme={themeMode}
       data-mode={mode}
       data-toolbar={showToolbar ? position : undefined}
       style={{ ...variables, ...style } as CSSProperties}
     >
       {!barAfter && bar}
-      <div ref={hostRef} className="inkwell-host" />
+      <div ref={hostRef} className="inkwellkit-host" />
       {barAfter && bar}
       {chart && !readOnly && (
         <ChartDialog source={chart.source} onSave={saveChart} onClose={() => { openChart(null); viewRef.current?.focus() }} />

@@ -1,4 +1,4 @@
-# inkwell-editor
+# InkwellKit
 
 A live-preview markdown editor for React. Markdown marks hide when you move away from
 them, so the text reads like a finished document while staying plain markdown.
@@ -15,7 +15,7 @@ It works in web apps and in Electron or Tauri desktop apps. Extracted from the I
 ## Install
 
 ```sh
-npm install inkwell-editor
+npm install inkwellkit
 ```
 
 Requires React 18.2 or newer. The package is ES modules only and needs a bundler such as
@@ -25,14 +25,14 @@ Vite or webpack that can import CSS.
 
 ```tsx
 import { useState } from 'react'
-import { InkwellEditor } from 'inkwell-editor'
-import 'inkwell-editor/style.css'
+import { InkwellKit } from 'inkwellkit'
+import 'inkwellkit/style.css'
 
 export function Notes() {
   const [value, setValue] = useState('# Hello')
   return (
     <div style={{ height: 500 }}>
-      <InkwellEditor value={value} onChange={setValue} />
+      <InkwellKit value={value} onChange={setValue} />
     </div>
   )
 }
@@ -80,7 +80,7 @@ const [position, setPosition] = useState<ToolbarPosition>(
   () => (localStorage.getItem('toolbar') as ToolbarPosition) ?? 'floating',
 )
 
-<InkwellEditor
+<InkwellKit
   toolbarPosition={position}
   onToolbarPositionChange={(next) => {
     setPosition(next)
@@ -115,7 +115,7 @@ dialog or as source.
 Type `/` at the start of a line. To add your own:
 
 ```tsx
-<InkwellEditor
+<InkwellKit
   slashCommands={(defaults) => [
     ...defaults,
     { name: 'sign', label: 'Signature', run: 'Best regards,\n' },
@@ -129,7 +129,7 @@ document itself. Optional fields: `detail`, `cursor`, `icon`, `boost`.
 ## Links and mentions
 
 ```tsx
-<InkwellEditor
+<InkwellKit
   links={{
     search: async (query) => [{ id: 'roadmap', title: 'Roadmap' }],
     open: (target) => console.log(target), // { type: 'note', id } or { type: 'wiki', target }
@@ -170,14 +170,14 @@ not required.
 To set something yourself, use CSS or `theme.tokens`. Either one wins over what was detected.
 
 ```css
-.inkwell-root {
+.inkwellkit-root {
   --ink-accent: var(--brand-600);
   --ink-radius: 4px;
 }
 ```
 
 ```tsx
-<InkwellEditor theme={{ tokens: { accent: '#7c3aed', 'font-size': '16px' } }} />
+<InkwellKit theme={{ tokens: { accent: '#7c3aed', 'font-size': '16px' } }} />
 ```
 
 Variables, each prefixed with `--ink-`:

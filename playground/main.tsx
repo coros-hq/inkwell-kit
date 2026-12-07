@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
-import { InkwellEditor, TOOLBAR_POSITIONS, type ToolbarPosition } from '../src'
+import { InkwellKit, TOOLBAR_POSITIONS, type ToolbarPosition } from '../src'
 
 const SAMPLE = `# Welcome
 
@@ -22,7 +22,7 @@ Type **markdown**, \`inline code\` and the marks hide when you move away. Try \`
 | Free |     0 |
 
 \`\`\`bash
-pnpm add inkwell-editor
+pnpm add inkwellkit
 \`\`\`
 
 \`\`\`chart
@@ -94,7 +94,7 @@ function App() {
         </Button>
       </header>
       <main className="min-h-0 flex-1">
-        <InkwellEditor
+        <InkwellKit
           value={value}
           onChange={setValue}
           mode={mode}
