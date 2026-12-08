@@ -1,5 +1,7 @@
 # InkwellKit
 
+[GitHub repository](https://github.com/coros-hq/inkwell-text-editor) · [Report an issue](https://github.com/coros-hq/inkwell-text-editor/issues)
+
 A live-preview markdown editor for React. Markdown marks hide when you move away from
 them, so the text reads like a finished document while staying plain markdown.
 
@@ -16,7 +18,7 @@ It works in web apps and in Electron or Tauri desktop apps. Extracted from the I
 
 ## Install
 
-```sh
+```bash
 npm install inkwellkit
 ```
 
@@ -225,7 +227,7 @@ Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
 
 A `chart` fenced block renders as a chart in live mode:
 
-````md
+````markdown
 ```chart
 {
   "type": "bar",
@@ -401,7 +403,11 @@ tabs and vim mode.
 
 ## Develop
 
-```sh
+Clone the [repository](https://github.com/coros-hq/inkwell-text-editor) to run the playground and contribute:
+
+```bash
+git clone https://github.com/coros-hq/inkwell-text-editor.git
+cd inkwell-text-editor
 pnpm install
 pnpm dev          # playground
 pnpm typecheck
@@ -414,4 +420,4 @@ typecheck, tests and build first.
 
 ## License
 
-MIT. Menu icons are from [Lucide](https://lucide.dev) (ISC).
+[MIT](https://github.com/coros-hq/inkwell-text-editor/blob/HEAD/LICENSE). Menu icons are from [Lucide](https://lucide.dev) (ISC).

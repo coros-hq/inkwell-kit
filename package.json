@@ -2,6 +2,14 @@
   "name": "inkwellkit",
   "version": "0.3.0",
   "description": "Embeddable live-preview markdown editor for React",
+  "homepage": "https://github.com/coros-hq/inkwell-text-editor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coros-hq/inkwell-text-editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/coros-hq/inkwell-text-editor/issues"
+  },
   "keywords": [
     "markdown",
     "editor",
