@@ -1,7 +1,5 @@
 # InkwellKit
 
-**[Try the live playground](https://coros-hq.github.io/inkwell-kit/)**
-
 [GitHub repository](https://github.com/coros-hq/inkwell-kit) · [Report an issue](https://github.com/coros-hq/inkwell-kit/issues)
 
 A live-preview markdown editor for React. Markdown marks hide when you move away from
