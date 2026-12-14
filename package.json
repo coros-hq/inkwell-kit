@@ -2,13 +2,13 @@
   "name": "inkwellkit",
   "version": "0.3.1",
   "description": "Embeddable live-preview markdown editor for React",
-  "homepage": "https://github.com/coros-hq/inkwell-text-editor#readme",
+  "homepage": "https://github.com/coros-hq/inkwell-kit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/coros-hq/inkwell-text-editor.git"
+    "url": "git+https://github.com/coros-hq/inkwell-kit.git"
   },
   "bugs": {
-    "url": "https://github.com/coros-hq/inkwell-text-editor/issues"
+    "url": "https://github.com/coros-hq/inkwell-kit/issues"
   },
   "keywords": [
     "markdown",
@@ -40,7 +40,8 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
+    "build:playground": "vite build --config playground/vite.config.ts"
   },
   "peerDependencies": {
     "react": ">=18.2",

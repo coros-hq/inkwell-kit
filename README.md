@@ -1,6 +1,8 @@
 # InkwellKit
 
-[GitHub repository](https://github.com/coros-hq/inkwell-text-editor) · [Report an issue](https://github.com/coros-hq/inkwell-text-editor/issues)
+**[Try the live playground](https://coros-hq.github.io/inkwell-kit/)**
+
+[GitHub repository](https://github.com/coros-hq/inkwell-kit) · [Report an issue](https://github.com/coros-hq/inkwell-kit/issues)
 
 A live-preview markdown editor for React. Markdown marks hide when you move away from
 them, so the text reads like a finished document while staying plain markdown.
@@ -403,11 +405,11 @@ tabs and vim mode.
 
 ## Develop
 
-Clone the [repository](https://github.com/coros-hq/inkwell-text-editor) to run the playground and contribute:
+Clone the [repository](https://github.com/coros-hq/inkwell-kit) to run the playground and contribute:
 
 ```bash
-git clone https://github.com/coros-hq/inkwell-text-editor.git
-cd inkwell-text-editor
+git clone https://github.com/coros-hq/inkwell-kit.git
+cd inkwell-kit
 pnpm install
 pnpm dev          # playground
 pnpm typecheck
@@ -420,4 +422,4 @@ typecheck, tests and build first.
 
 ## License
 
-[MIT](https://github.com/coros-hq/inkwell-text-editor/blob/HEAD/LICENSE). Menu icons are from [Lucide](https://lucide.dev) (ISC).
+[MIT](https://github.com/coros-hq/inkwell-kit/blob/HEAD/LICENSE). Menu icons are from [Lucide](https://lucide.dev) (ISC).
