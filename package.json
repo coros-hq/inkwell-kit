@@ -1,6 +1,6 @@
 {
   "name": "inkwellkit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Embeddable live-preview markdown editor for React",
   "homepage": "https://github.com/coros-hq/inkwell-kit#readme",
   "repository": {
