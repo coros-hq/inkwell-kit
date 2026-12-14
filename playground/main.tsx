@@ -1,8 +1,10 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Moon, RotateCcw, Sun } from 'lucide-react'
+import { Calendar as CalendarIcon, Moon, RotateCcw, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
 import { InkwellKit, TOOLBAR_POSITIONS, type EditorComponents, type ToolbarPosition } from '../src'
@@ -25,6 +27,28 @@ const OWN_COMPONENTS: Partial<EditorComponents> = {
       {children}
     </Button>
   ),
+  DatePicker: ({ value, onChange, disabled, label }) => {
+    const [y, m, d] = value.split('-').map(Number)
+    const date = value ? new Date(y, m - 1, d) : undefined
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" aria-label={label} disabled={disabled} className="h-[38px] w-full justify-between rounded-none px-2.5 font-normal">
+            <span className={date ? undefined : 'text-muted-foreground/60'}>{date ? date.toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Pick a date'}</span>
+            <CalendarIcon className="text-muted-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto p-0">
+          <Calendar
+            mode="single"
+            selected={date}
+            defaultMonth={date}
+            onSelect={(next) => onChange(next ? `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}` : null)}
+          />
+        </PopoverContent>
+      </Popover>
+    )
+  },
   Checkbox: ({ checked, disabled, onChange }) => <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />,
 }
 

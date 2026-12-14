@@ -7,6 +7,8 @@ them, so the text reads like a finished document while staying plain markdown.
 
 - Live preview and source modes
 - Tables, task lists, code blocks with syntax highlighting, alerts, highlights
+- Math written as LaTeX (`$x^2$`, `$$…$$`, ```math fences), drawn with KaTeX
+- Data tables with typed columns, select tags, sorting and sums, stored as a ```table block
 - Charts written as markdown, with a visual chart builder
 - Formatting toolbar that users can float or dock to any side
 - Images, video, audio and files, added by button, paste or drag and drop
@@ -111,7 +113,7 @@ const [position, setPosition] = useState<ToolbarPosition>(
 
 Built-in names are `bold`, `italic`, `underline`, `strikethrough`, `code`, `heading1`,
 `heading2`, `heading3`, `bulletList`, `numberedList`, `todoList`, `quote`, `table`,
-`codeBlock`, `chart`, `link`, `image`, `file`, `undo`, `redo`, `highlight`, `textColor`, `bulletColor` and
+`codeBlock`, `dataTable`, `chart`, `link`, `image`, `file`, `undo`, `redo`, `highlight`, `textColor`, `bulletColor` and
 `position`. `'|'` is a divider. `DEFAULT_TOOLBAR` is the default list.
 
 ### Building your own toolbar
@@ -152,6 +154,7 @@ render inside your React tree, so your theme, translation and router providers w
 | `SlashMenu` | The `/`, `@` and `:` suggestions |
 | `Checkbox` | Task list boxes |
 | `CodeBlockActions` | Buttons on a code block |
+| `DatePicker` | The date cell of a data table. Props: `value` (`yyyy-mm-dd` or empty), `onChange`, `disabled`, `label`. Plug in shadcn's Calendar and Popover here |
 | `Chart` | Chart drawing, for example with your chart library |
 | `Media`, `FileCard` | Images, video, audio and file attachments |
 | `UploadPlaceholder` | Shown while files upload |
@@ -212,7 +215,7 @@ Things to get right:
 <InkwellKit features={{ charts: false, wikilinks: false }} />
 ```
 
-The switches are `charts`, `tables`, `alerts`, `highlights`, `wikilinks` and `media`. A feature that
+The switches are `charts`, `math`, `dataTables`, `tables`, `alerts`, `highlights`, `wikilinks` and `media`. A feature that
 is off shows as plain markdown and leaves the toolbar and slash menu.
 
 ## Labels
@@ -398,7 +401,7 @@ not on your first screen, load it with `React.lazy`.
 
 ## Not included
 
-Reading and split views, resizing images, math, Mermaid diagrams, data tables,
+Reading and split views, resizing images, Mermaid diagrams,
 tabs and vim mode.
 
 ## Develop

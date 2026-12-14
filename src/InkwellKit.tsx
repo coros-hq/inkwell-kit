@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+import { markdownSupport } from './markdownSupport.js'
 import { languages } from '@codemirror/language-data'
 import { codeHighlighting, markdownHighlighting, shellHighlightPlugin } from './highlighting.js'
 import { completion, tryAbbreviationReplace } from './completion.js'
@@ -14,6 +14,8 @@ import { autocompleteTheme } from './completionTheme.js'
 import { liveMarkdownPlugin, wikiLinkPlugin } from './livePreview.js'
 import { tablePlugin, tablePreviewField } from './tables.js'
 import { highlightMarkPlugin } from './highlightMark.js'
+import { mathPreviewField } from './math.js'
+import { dataTablePreviewField } from './dataTables.js'
 import { chartBuilder, chartPreviewField, type ChartRequest } from './charts.js'
 import { ChartDialog } from './ChartDialog.js'
 import { DEFAULT_TOOLBAR, Toolbar, type ToolbarApi, type ToolbarItem, type ToolbarPosition } from './Toolbar.js'
@@ -180,6 +182,8 @@ const livePreview = (features: Features): Extension => [
   liveMarkdownPlugin,
   features.tables ? tablePreviewField : [],
   features.charts ? chartPreviewField : [],
+  features.math ? mathPreviewField : [],
+  features.dataTables ? dataTablePreviewField : [],
 ]
 
 /** Decorations that apply in source mode too. */
@@ -308,7 +312,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
             { key: 'Enter', run: (v) => !v.state.readOnly && continueOutlineItem(v) },
           ])),
           interactions,
-          markdown({ base: markdownLanguage, codeLanguages: languages }),
+          markdownSupport(languages),
           // Order matters: markdown styles must win ties over code styles.
           codeHighlighting,
           markdownHighlighting,

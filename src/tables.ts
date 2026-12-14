@@ -9,7 +9,7 @@ export function overlapsSelection(state: EditorState, from: number, to: number):
 }
 
 /** Ranges are sorted and non-overlapping (document order), so a binary search finds an overlap. */
-function overlapsAny(ranges: Array<[number, number]>, from: number, to: number): boolean {
+export function overlapsAny(ranges: Array<[number, number]>, from: number, to: number): boolean {
   let lo = 0, hi = ranges.length
   while (lo < hi) {
     const mid = (lo + hi) >> 1

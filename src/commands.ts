@@ -3,6 +3,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { chartBuilder } from './charts.js'
+import { defaultTableSpec, tableBlock } from './tableSpec.js'
 import { linkBuilder, linkRequest } from './linkDialog.js'
 import { pickFiles } from './uploads.js'
 import { applyBlockFormat, applyBulletColorFormat, applyColorFormat, applyInlineFormat, insertBlock } from './formatting.js'
@@ -27,6 +28,7 @@ export const COMMANDS = {
   quote: block('> '),
   table: (view: EditorView) => insertBlock(view, '| Column 1 | Column 2 |\n| -------- | -------- |\n| Cell     | Cell     |'),
   codeBlock: (view: EditorView) => insertBlock(view, '```\n\n```', 4),
+  dataTable: (view: EditorView) => insertBlock(view, tableBlock(defaultTableSpec())),
   chart: (view: EditorView) => {
     const at = view.state.selection.main.head
     view.state.facet(chartBuilder)({ from: at, to: at })

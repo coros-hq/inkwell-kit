@@ -5,6 +5,7 @@ import {
 import { Ban, Check, File as FileIcon, LoaderCircle, X } from 'lucide-react'
 import type { ChartSpec } from './chartSpec.js'
 import { DefaultChart } from './Chart.js'
+import { DefaultDatePicker } from './DatePicker.js'
 import { resolveLabels, type Labels } from './labels.js'
 import { iconSvg } from './menuIcons.js'
 
@@ -110,6 +111,16 @@ export interface ChartProps {
   onShowSource?: () => void
 }
 
+export interface DatePickerProps {
+  /** `yyyy-mm-dd`, or an empty string. */
+  value: string
+  /** A `yyyy-mm-dd` date, or null to clear it. */
+  onChange: (value: string | null) => void
+  disabled?: boolean
+  /** The column name, for screen readers. */
+  label: string
+}
+
 export interface MediaProps {
   kind: 'image' | 'video' | 'audio'
   /** Already checked and resolved; safe to load. */
@@ -147,6 +158,7 @@ export interface EditorComponents {
   Checkbox: ComponentType<CheckboxProps>
   CodeBlockActions: ComponentType<CodeBlockActionsProps>
   Chart: ComponentType<ChartProps>
+  DatePicker: ComponentType<DatePickerProps>
 }
 
 function DefaultButton({ label, icon, children, variant, pressed, disabled, onClick, onMouseDown }: ButtonProps) {
@@ -411,6 +423,7 @@ export const DEFAULT_COMPONENTS: EditorComponents = {
   Checkbox: DefaultCheckbox,
   CodeBlockActions: DefaultCodeBlockActions,
   Chart: DefaultChart,
+  DatePicker: DefaultDatePicker,
 }
 
 export interface EditorUI {

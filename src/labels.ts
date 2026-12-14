@@ -75,6 +75,32 @@ export const DEFAULT_LABELS = {
   cancel: 'Cancel',
   save: 'Save',
   insert: 'Insert',
+  dataTable: 'Insert data table',
+  dtUntitled: 'Untitled table',
+  dtError: 'Couldn’t read this table',
+  dtNewRow: 'New row',
+  dtColumn: 'Column',
+  dtUntitledColumn: 'Untitled',
+  dtColumnName: 'Column name',
+  dtAddColumn: 'Add column',
+  dtType: 'Type',
+  dtTypes: { text: 'Text', number: 'Number', select: 'Select', checkbox: 'Checkbox', date: 'Date', url: 'URL' },
+  dtSortAscending: 'Sort ascending',
+  dtSortDescending: 'Sort descending',
+  dtMoveLeft: 'Move left',
+  dtMoveRight: 'Move right',
+  dtDeleteColumn: 'Delete column',
+  dtSearchOptions: 'Search or create an option…',
+  dtCreateOption: 'Create “{name}”',
+  dtTypeToCreate: 'Type to create an option',
+  dtClear: 'Clear',
+  dtOptionColor: 'Option color',
+  dtDeleteOption: 'Delete option',
+  dtSum: 'Sum',
+  dtPickDate: 'Pick a date',
+  dtToday: 'Today',
+  dtPrevMonth: 'Previous month',
+  dtNextMonth: 'Next month',
 }
 
 type Text = typeof DEFAULT_LABELS
@@ -84,4 +110,9 @@ export interface Labels extends Text {
   slash: Record<string, { label?: string; detail?: string }>
 }
 
-export const resolveLabels = (labels?: Partial<Labels>): Labels => ({ ...DEFAULT_LABELS, slash: {}, ...labels })
+export const resolveLabels = (labels?: Partial<Labels>): Labels => ({
+  ...DEFAULT_LABELS,
+  slash: {},
+  ...labels,
+  dtTypes: { ...DEFAULT_LABELS.dtTypes, ...labels?.dtTypes },
+})

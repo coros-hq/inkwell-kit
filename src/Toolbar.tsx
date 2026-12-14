@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } 
 import type { EditorView } from '@codemirror/view'
 import {
   Baseline, Bold, ChartColumn, Code, Ellipsis, Heading1, Heading2, Heading3, Highlighter, Image, Italic, Link, List,
-  ListOrdered, ListTodo, Palette, Paperclip, Quote, Redo2, SquareCode, Strikethrough, Table, Underline, Undo2, type LucideIcon,
+  ListOrdered, ListTodo, Palette, Paperclip, Quote, Redo2, SquareCode, Strikethrough, Table, Table2, Underline, Undo2, type LucideIcon,
 } from 'lucide-react'
 import { runCommand, type CommandId, type EditorSnapshot } from './commands.js'
 import { useEditorUI, type Side } from './components.js'
@@ -48,7 +48,7 @@ const ICONS: Record<CommandId, LucideIcon> = {
   heading1: Heading1, heading2: Heading2, heading3: Heading3,
   bulletList: List, numberedList: ListOrdered, todoList: ListTodo, quote: Quote,
   link: Link, image: Image, file: Paperclip,
-  table: Table, codeBlock: SquareCode, chart: ChartColumn, undo: Undo2, redo: Redo2,
+  table: Table, dataTable: Table2, codeBlock: SquareCode, chart: ChartColumn, undo: Undo2, redo: Redo2,
   highlight: Highlighter, textColor: Baseline, bulletColor: Palette,
 }
 
@@ -60,7 +60,7 @@ export const COLORS = {
 const RESET_LABEL = { highlight: 'removeHighlight', textColor: 'defaultColor', bulletColor: 'defaultBulletColor' } as const
 
 const NEEDS: Partial<Record<CommandId, keyof Features>> = {
-  image: 'media', file: 'media', table: 'tables', chart: 'charts', highlight: 'highlights', textColor: 'highlights', bulletColor: 'highlights',
+  image: 'media', file: 'media', table: 'tables', dataTable: 'dataTables', chart: 'charts', highlight: 'highlights', textColor: 'highlights', bulletColor: 'highlights',
 }
 
 const isColorMenu = (item: ToolbarItem): item is ColorMenuId => typeof item === 'string' && item in RESET_LABEL

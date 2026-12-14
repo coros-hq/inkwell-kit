@@ -8,7 +8,7 @@ export { COMMANDS, runCommand, type CommandId, type EditorSnapshot } from './com
 export { DEFAULT_COMPONENTS, MenuIcon } from './components.js'
 export type {
   EditorComponents, ButtonProps, MenuProps, MenuItemProps, DialogProps, InputProps, SegmentedControlProps,
-  SlashMenuProps, SlashMenuItem, CheckboxProps, CodeBlockActionsProps, ChartProps, Side,
+  SlashMenuProps, SlashMenuItem, CheckboxProps, CodeBlockActionsProps, ChartProps, DatePickerProps, Side,
   MediaProps, FileCardProps, UploadPlaceholderProps,
 } from './components.js'
 export { DEFAULT_LABELS, type Labels } from './labels.js'

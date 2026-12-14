@@ -3,6 +3,7 @@ import type { Completion, CompletionContext, CompletionResult } from '@codemirro
 import type { EditorView } from '@codemirror/view'
 import { ALERT_META, ALERT_TYPES } from './alerts.js'
 import { chartBuilder } from './charts.js'
+import { defaultTableSpec, tableBlock } from './tableSpec.js'
 import { editorConfig, type EditorConfig } from './config.js'
 import { noteReference } from './links.js'
 import { resolveFeatures, type Features } from './features.js'
@@ -53,6 +54,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommand[] = [
   },
   { name: 'code', label: 'Code Block', detail: 'Fenced code block', run: '```\n\n```', cursor: 4, icon: 'ikcode' },
   { name: 'mdtable', label: 'Table', detail: '3-column table', run: '| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n| Cell     | Cell     | Cell     |\n', icon: 'ikmdtable' },
+  { name: 'datatable', label: 'Data table', detail: 'Typed columns, select tags and sums', run: tableBlock(defaultTableSpec()) + '\n', icon: 'ikdatatable' },
   {
     name: 'chart',
     label: 'Chart',
@@ -108,7 +110,7 @@ function textBeforeCursor(context: CompletionContext) {
 }
 
 /** Built-in commands that disappear with a feature. */
-const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', chart: 'charts', highlight: 'highlights', image: 'media', file: 'media' }
+const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', datatable: 'dataTables', chart: 'charts', highlight: 'highlights', image: 'media', file: 'media' }
 
 function slashCompletion(context: CompletionContext): CompletionResult | null {
   const { line, before } = textBeforeCursor(context)
