@@ -40,7 +40,8 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
+    "print-check": "node scripts/print-check.mjs"
   },
   "peerDependencies": {
     "react": ">=18.2",
@@ -71,6 +72,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "jsdom": "^31.0.1",
+    "playwright-core": "^1.66.0",
     "radix-ui": "^1.8.2",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",
