@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUpAZ, Calendar, Check, CheckSquare, Code2, Hash, Link2, ListFilter, Plus, Trash2, Type, X,
+  ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUpAZ, Calendar, Check, CheckSquare, ClipboardCopy, Code2, Hash, Link2, ListFilter, Plus, Trash2, Type, X,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -10,6 +10,8 @@ import {
 } from './tableSpec.js'
 import { useEditorUI } from './components.js'
 import { Popover } from './Popover.js'
+import { tableSpecToHtml, tableSpecToMarkdown } from './tableMarkdown.js'
+import { writeClipboard } from './writeClipboard.js'
 
 // An editable table drawn from a ```table block. The spec text is the source of truth:
 // every edit serializes the new spec and hands it to `onChange`, which writes it back
@@ -30,6 +32,34 @@ const DEFAULT_WIDTH = 180
 const MIN_WIDTH = 80
 
 const chip = (color: string) => ({ background: `rgb(${paletteColor(color).rgb} / 0.22)`, color: paletteColor(color).hex })
+
+/** Copies the table as Markdown and as an HTML table, so it pastes as the right one of the two wherever it lands. */
+function CopyMarkdownButton({ spec }: { spec: TableSpec }) {
+  const { labels, components: { Button } } = useEditorUI()
+  const [copied, setCopied] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const copy = async () => {
+    const options = { untitledColumn: labels.dtUntitledColumn }
+    if (!(await writeClipboard(tableSpecToMarkdown(spec, options), tableSpecToHtml(spec, options)))) return
+    setCopied(true)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <span className={`ink-dt-copy${copied ? ' is-copied' : ''}`} aria-live="polite">
+      <Button
+        label={labels.dtCopyMarkdown}
+        variant="ghost"
+        icon={copied ? <Check size={14} /> : <ClipboardCopy size={14} />}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => void copy()}
+      >
+        {copied ? labels.copied : undefined}
+      </Button>
+    </span>
+  )
+}
 
 function Item({ icon: Icon, children, onClick, danger, active }: {
   icon?: LucideIcon; children: ReactNode; onClick: () => void; danger?: boolean; active?: boolean
@@ -320,7 +350,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
 
   return (
     <div className="ink-dt">
-      {(spec.title || !readOnly) && (
+      {(spec.title || !readOnly || spec.columns.length > 0) && (
         <div className="ink-dt-title">
           {readOnly ? (
             <span>{spec.title}</span>
@@ -337,6 +367,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
               }}
             />
           )}
+          {spec.columns.length > 0 && <CopyMarkdownButton spec={spec} />}
           {onEditAsText && !readOnly && (
             <button type="button" title={labels.chartSource} aria-label={labels.chartSource} className="ink-dt-source" onClick={onEditAsText}>
               <Code2 size={14} />

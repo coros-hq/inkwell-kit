@@ -97,6 +97,7 @@ export const DEFAULT_LABELS = {
   dtOptionColor: 'Option color',
   dtDeleteOption: 'Delete option',
   dtSum: 'Sum',
+  dtCopyMarkdown: 'Copy as Markdown',
   dtPickDate: 'Pick a date',
   dtToday: 'Today',
   dtPrevMonth: 'Previous month',
