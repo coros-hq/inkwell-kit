@@ -785,7 +785,7 @@
   .inkwellkit-root :is(
     .ink-toolbar-wrap, .ink-slash-layer, .ink-popover, .ink-dialog, .ink-dt-popover, .ink-upload, .cm-tooltip, .cm-panels,
     .cm-cursorLayer, .cm-selectionLayer, .cm-placeholder, .cm-gutters, .cm-code-actions, .cm-code-copy, .cm-widgetBuffer,
-    .ink-chart-actions, .ink-chart-toggle, .ink-chart-tooltip, .ink-dt-source, .ink-dt-add, .ink-dt-new, .ink-dt-remove, .ink-dt-resize,
+    .ink-chart-actions, .ink-chart-toggle, .ink-chart-tooltip, .ink-dt-source, .ink-dt-copy, .ink-dt-add, .ink-dt-new, .ink-dt-remove, .ink-dt-resize,
     .ink-dt-gutter, .ink-dt-header-button svg, .ink-dt-date svg
   ) { display: none !important; }
   .cm-tooltip, .ink-scope { display: none !important; }
