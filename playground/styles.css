@@ -68,3 +68,10 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
 }
+
+/* What an app does for printing: set the margins, hide its own chrome, and do not clip the editor. */
+@page { size: A4; margin: 18mm; }
+@media print {
+  header { display: none !important; }
+  .h-screen, .h-screen > main { height: auto !important; overflow: visible !important; }
+}

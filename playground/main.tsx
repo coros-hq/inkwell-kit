@@ -1,13 +1,18 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Calendar as CalendarIcon, ClipboardPaste, Moon, RotateCcw, Sun } from 'lucide-react'
+import { Calendar as CalendarIcon, ClipboardPaste, FileText, Moon, Printer, RotateCcw, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
-import { InkwellKit, TOOLBAR_POSITIONS, toPortableMarkdown, type EditorComponents, type ToolbarPosition } from '../src'
+import printSample from '../test/print/fixture.md?raw'
+import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
+import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
+import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
+import webHtml from '../test/paste/fixtures/hand-made-web-page.html?raw'
+import { InkwellKit, TOOLBAR_POSITIONS, toPortableMarkdown, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
 
 /** The playground's own shadcn parts, plugged into the editor. */
 const OWN_COMPONENTS: Partial<EditorComponents> = {
@@ -50,6 +55,16 @@ const OWN_COMPONENTS: Partial<EditorComponents> = {
     )
   },
   Checkbox: ({ checked, disabled, onChange }) => <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />,
+}
+
+// Copies a fixture to the clipboard as text/html, like a real copy from another app would.
+const PASTE_SOURCES = { Word: wordHtml, 'Google Docs': docsHtml, Notion: notionHtml, 'Web page': webHtml }
+const copyAsHtml = async (html: string) => {
+  const text = new DOMParser().parseFromString(html, 'text/html').body.innerText
+  await navigator.clipboard.write([new ClipboardItem({
+    'text/html': new Blob([html], { type: 'text/html' }),
+    'text/plain': new Blob([text], { type: 'text/plain' }),
+  })])
 }
 
 const SAMPLE = `# Welcome
@@ -111,10 +126,13 @@ const NOTES = [
 
 function App() {
   const [value, setValue] = useState(SAMPLE)
+  const editor = useRef<InkwellKitHandle>(null)
   const [mode, setMode] = useState<'live' | 'source'>('live')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
   const [ownComponents, setOwnComponents] = useState(false)
+  const [richPaste, setRichPaste] = useState(true)
+  const [copied, setCopied] = useState('')
   const [opened, setOpened] = useState('')
   const [testCopy, setTestCopy] = useState(false)
   const [pasted, setPasted] = useState('')
@@ -148,9 +166,30 @@ function App() {
           <Switch checked={ownComponents} onCheckedChange={setOwnComponents} />
           Own components
         </label>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Switch checked={richPaste} onCheckedChange={setRichPaste} />
+          Rich paste
+        </label>
+        <span className="flex items-center gap-1 text-sm">
+          Copy HTML from:
+          {Object.entries(PASTE_SOURCES).map(([name, html]) => (
+            <Button key={name} variant="outline" size="sm" onClick={() => copyAsHtml(html).then(() => setCopied(name))}>
+              {name}
+            </Button>
+          ))}
+          <span data-testid="copied" className="text-muted-foreground">{copied && `copied ${copied}, now paste`}</span>
+        </span>
         <span data-testid="status" className="ml-auto text-sm text-muted-foreground">
           {value.length} characters {opened}
         </span>
+        <Button variant="outline" size="sm" onClick={() => setValue(printSample)} title="Several pages: tables, a data table, code, math, an image, a chart">
+          <FileText />
+          Print sample
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void editor.current?.print()} title="ref.print(): waits for images, then opens the print dialog">
+          <Printer />
+          Print
+        </Button>
         <Button
           variant={testCopy ? 'default' : 'outline'}
           size="sm"
@@ -175,10 +214,12 @@ function App() {
       </header>
       <main className="min-h-0 flex-1">
         <InkwellKit
+          ref={editor}
           value={value}
           onChange={setValue}
           mode={mode}
           readOnly={readOnly}
+          features={{ richPaste }}
           components={ownComponents ? OWN_COMPONENTS : undefined}
           toolbarPosition={toolbarPosition}
           onToolbarPositionChange={(next) => {

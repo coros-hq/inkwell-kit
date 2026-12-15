@@ -744,3 +744,122 @@
 .inkwellkit-root .ink-cal-foot { display: flex; justify-content: space-between; padding: 4px 8px 4px; border-top: 1px solid var(--ink-border); margin-top: 4px; }
 .inkwellkit-root .ink-cal-foot button { padding: 6px 4px; font-size: 13px; color: var(--ink-muted-foreground) !important; }
 .inkwellkit-root .ink-cal-foot button:hover { color: var(--ink-foreground) !important; }
+
+/* Printing
+   The page margins are the host's: set them with @page. Nothing here sets a margin on the page.
+   print.ts renders the whole document before the browser lays the pages out; the rules below only restyle it. */
+@media print {
+  /* Light and high contrast, whatever the theme. */
+  .inkwellkit-root {
+    color-scheme: light;
+    --ink-background: #fff;
+    --ink-foreground: #111;
+    --ink-muted: #f1f1f3;
+    --ink-muted-foreground: #4b4b52;
+    --ink-surface: #f6f6f7;
+    --ink-border: #c9c9d0;
+    --ink-accent: #1d4ed8;
+    --ink-hover: transparent;
+    --ink-code-kw: hsl(272 51% 40%);
+    --ink-code-str: hsl(125 42% 28%);
+    --ink-code-num: hsl(30 68% 33%);
+    --ink-code-fn: hsl(212 52% 36%);
+    --ink-code-meta: hsl(188 55% 28%);
+    --ink-chart-1: #2a78d6;
+    --ink-chart-2: #eb6834;
+    --ink-chart-3: #1baf7a;
+    --ink-chart-4: #eda100;
+    --ink-chart-5: #e87ba4;
+    --ink-chart-6: #008300;
+    --ink-chart-7: #4a3aa7;
+    --ink-chart-8: #e34948;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .inkwellkit-root *, .inkwellkit-root *::before, .inkwellkit-root *::after {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* No editor chrome. */
+  .inkwellkit-root :is(
+    .ink-toolbar-wrap, .ink-slash-layer, .ink-popover, .ink-dialog, .ink-dt-popover, .ink-upload, .cm-tooltip, .cm-panels,
+    .cm-cursorLayer, .cm-selectionLayer, .cm-placeholder, .cm-gutters, .cm-code-actions, .cm-code-copy, .cm-widgetBuffer,
+    .ink-chart-actions, .ink-chart-toggle, .ink-chart-tooltip, .ink-dt-source, .ink-dt-add, .ink-dt-new, .ink-dt-remove, .ink-dt-resize,
+    .ink-dt-gutter, .ink-dt-header-button svg, .ink-dt-date svg
+  ) { display: none !important; }
+  .cm-tooltip, .ink-scope { display: none !important; }
+  .inkwellkit-root .cm-activeLine, .inkwellkit-root .cm-activeLineGutter { background: none !important; }
+
+  /* Nothing clips. */
+  .inkwellkit-root,
+  .inkwellkit-root :is(.inkwellkit-host, .cm-editor, .cm-scroller, .cm-content, .cm-sizer) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .inkwellkit-root .cm-scroller { position: static !important; background: none !important; }
+  .inkwellkit-root .cm-content { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .inkwellkit-root .cm-line { overflow-wrap: anywhere; orphans: 3; widows: 3; }
+  .inkwellkit-root .cm-line.cm-line-codeblock { white-space: pre-wrap !important; }
+  .inkwellkit-root .cm-math-block, .inkwellkit-root .ink-chart-plot { overflow: visible; }
+  .inkwellkit-root .cm-media :is(img, video) { max-height: 240mm; }
+
+  /* Page breaks. A heading is kept with the line after it, and with the blank lines between. */
+  .inkwellkit-root :is(.cm-line-heading, .cm-line-heading-gap) { break-after: avoid; page-break-after: avoid; }
+  .inkwellkit-root .cm-line-heading:not(.cm-line-heading-gap) { break-inside: avoid; }
+  .inkwellkit-root :is(.cm-media, .cm-math-block, .cm-chart-block, .ink-chart, .cm-hr) { break-inside: avoid; }
+  /* Alerts and quotes are one line each; the lines are tied together instead. */
+  .inkwellkit-root .cm-line-alert:not(.cm-line-alert-last),
+  .inkwellkit-root .cm-line-blockquote:not(.cm-line-blockquote-last) { break-after: avoid; }
+  .inkwellkit-root .cm-line-alert, .inkwellkit-root .cm-line-blockquote { break-inside: avoid; }
+  /* Code may split, but not after its first line or before its last. */
+  .inkwellkit-root .cm-line-codeblock-first { break-after: avoid; }
+  .inkwellkit-root .cm-line-codeblock-last { break-before: avoid; }
+  .inkwellkit-root .cm-line-codeblock-first + .cm-line-codeblock { break-after: avoid; }
+  .inkwellkit-root .cm-line-codeblock { break-inside: avoid; }
+
+  /* Tables break between rows and repeat their header. */
+  .inkwellkit-root :is(.cm-md-table, .ink-dt table) { width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
+  .inkwellkit-root :is(.cm-md-table, .ink-dt table) thead { display: table-header-group; }
+  .inkwellkit-root :is(.cm-md-table, .ink-dt table) tfoot { display: table-footer-group; }
+  .inkwellkit-root :is(.cm-md-table, .ink-dt table) tr { break-inside: avoid; }
+  .inkwellkit-root .cm-md-table-wrap { overflow: visible !important; }
+  .inkwellkit-root .cm-md-table :is(th, td) { overflow-wrap: anywhere; }
+
+  /* Data tables: text instead of inputs, wrapping instead of clipping. */
+  .inkwellkit-root .ink-dt-scroll { overflow: visible !important; }
+  /* `anywhere`, inherited from the lines, lets a column shrink below its longest word. */
+  .inkwellkit-root .ink-dt, .inkwellkit-root .ink-dt :is(th, td) { overflow-wrap: break-word; }
+  .inkwellkit-root .ink-dt col { width: auto !important; }
+  .inkwellkit-root .ink-dt th { width: auto !important; }
+  .inkwellkit-root .ink-dt :is(input:not([type='checkbox']), .ink-dt-title input) { display: none !important; }
+  .inkwellkit-root .ink-dt .ink-dt-print {
+    display: block;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .inkwellkit-root .ink-dt-title .ink-dt-print { padding: 0; }
+  .inkwellkit-root .ink-dt-right { text-align: right; }
+  .inkwellkit-root .ink-dt-sum { white-space: nowrap; }
+  /* Icons are gone, so flex has nothing left to align; as a block the header's width follows its text exactly. */
+  .inkwellkit-root .ink-dt :is(.ink-dt-header-button, .ink-dt-date) { display: block !important; }
+  .inkwellkit-root .ink-dt-check input { cursor: default; opacity: 1; }
+  .inkwellkit-root .ink-dt :is(.ink-dt-header-button, .ink-dt-cell-button, .ink-dt-date, .ink-dt-link) {
+    min-height: 0 !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+    overflow-wrap: break-word;
+    border: 0;
+  }
+  .inkwellkit-root .ink-dt-link { overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+  /* Column names stay on one line, so a column is never narrower than its name. */
+  .inkwellkit-root .ink-dt-header-button span { overflow: visible !important; white-space: nowrap !important; text-overflow: clip !important; }
+  .inkwellkit-root .ink-dt-chip { overflow: visible !important; white-space: nowrap !important; text-overflow: clip !important; }
+  .inkwellkit-root .ink-dt-source { display: none !important; }
+}
