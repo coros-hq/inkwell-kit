@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Calendar as CalendarIcon, FileText, Moon, Printer, RotateCcw, Sun } from 'lucide-react'
+import { Calendar as CalendarIcon, ClipboardPaste, FileText, Moon, Printer, RotateCcw, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Calendar } from '@/components/ui/calendar'
@@ -12,7 +12,7 @@ import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
 import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
 import webHtml from '../test/paste/fixtures/hand-made-web-page.html?raw'
-import { InkwellKit, TOOLBAR_POSITIONS, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
+import { InkwellKit, TOOLBAR_POSITIONS, toPortableMarkdown, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
 
 /** The playground's own shadcn parts, plugged into the editor. */
 const OWN_COMPONENTS: Partial<EditorComponents> = {
@@ -81,6 +81,25 @@ Type **markdown**, \`inline code\` and the marks hide when you move away. Try \`
 | ---- | ----: |
 | Free |     0 |
 
+\`\`\`table
+{
+  "title": "Reading | list",
+  "columns": [
+    { "id": "c1", "name": "Title", "type": "text" },
+    { "id": "c2", "name": "Pages", "type": "number" },
+    { "id": "c3", "name": "Status", "type": "select", "options": [{ "id": "o1", "label": "Reading", "color": "blue" }, { "id": "o2", "label": "Done", "color": "green" }] },
+    { "id": "c4", "name": "Owned", "type": "checkbox" },
+    { "id": "c5", "name": "Finished", "type": "date" },
+    { "id": "c6", "name": "", "type": "url" }
+  ],
+  "rows": [
+    { "id": "r1", "cells": { "c1": "Dune | part 1", "c2": 412, "c3": "o1", "c4": true, "c5": "2026-12-14", "c6": "https://example.com/dune" } },
+    { "id": "r2", "cells": { "c1": "Two\\nlines", "c2": 1234.5, "c3": "o2", "c4": false } },
+    { "id": "r3", "cells": { "c1": "Empty row" } }
+  ]
+}
+\`\`\`
+
 \`\`\`bash
 pnpm add inkwellkit
 \`\`\`
@@ -115,6 +134,8 @@ function App() {
   const [richPaste, setRichPaste] = useState(true)
   const [copied, setCopied] = useState('')
   const [opened, setOpened] = useState('')
+  const [testCopy, setTestCopy] = useState(false)
+  const [pasted, setPasted] = useState('')
   const [toolbarPosition, setToolbarPosition] = useState<ToolbarPosition>(() => {
     const saved = localStorage.getItem('toolbar-position') as ToolbarPosition
     return TOOLBAR_POSITIONS.includes(saved) ? saved : 'floating'
@@ -169,6 +190,15 @@ function App() {
           <Printer />
           Print
         </Button>
+        <Button
+          variant={testCopy ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setTestCopy((on) => !on)}
+          title="Shows what a copied table looks like pasted, and toPortableMarkdown() of the document"
+        >
+          <ClipboardPaste />
+          Test copy
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setValue(SAMPLE)}>
           <RotateCcw />
           Reset
@@ -213,6 +243,27 @@ function App() {
           }}
         />
       </main>
+      {testCopy && (
+        <section className="grid max-h-[40vh] shrink-0 grid-cols-3 gap-3 overflow-auto border-t p-3 text-sm">
+          <label className="flex flex-col gap-1 font-medium">
+            Paste here: a plain-text field gets the markdown
+            <textarea className="min-h-32 rounded-md border bg-background p-2 font-mono text-xs font-normal" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Click “Copy as Markdown” on a table, then paste" />
+          </label>
+          <div className="flex flex-col gap-1 font-medium">
+            Paste here: a rich field gets a real table
+            <div
+              contentEditable
+              suppressContentEditableWarning
+              aria-label="Rich paste target"
+              className="min-h-32 rounded-md border bg-background p-2 font-normal [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2"
+            />
+          </div>
+          <div className="flex flex-col gap-1 font-medium">
+            toPortableMarkdown(document)
+            <pre className="min-h-32 overflow-auto rounded-md border bg-muted p-2 font-mono text-xs font-normal">{toPortableMarkdown(value)}</pre>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

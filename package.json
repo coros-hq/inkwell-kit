@@ -41,7 +41,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
-    "print-check": "node scripts/print-check.mjs"
+    "print-check": "node scripts/print-check.mjs",
+    "copy-table-check": "node scripts/copy-table-check.mjs"
   },
   "peerDependencies": {
     "react": ">=18.2",

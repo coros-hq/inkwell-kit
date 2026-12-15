@@ -664,6 +664,11 @@
 .inkwellkit-root .ink-dt-source { display: flex; padding: 4px !important; border-radius: 4px; color: var(--ink-muted-foreground); opacity: 0; }
 .inkwellkit-root .ink-dt:hover .ink-dt-source, .inkwellkit-root .ink-dt-source:focus-visible { opacity: 1; }
 .inkwellkit-root .ink-dt-source:hover { background: var(--ink-hover); color: var(--ink-foreground); }
+.inkwellkit-root .ink-dt-copy { display: flex; margin-left: auto; opacity: 0; transition: opacity 0.12s; }
+.inkwellkit-root .ink-dt-copy .ink-tool { width: auto; height: auto; padding: 4px; gap: 4px; border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--ink-muted-foreground); }
+.inkwellkit-root .ink-dt-copy .ink-tool:hover { background: var(--ink-hover); color: var(--ink-foreground); }
+.inkwellkit-root .ink-dt:hover .ink-dt-copy, .inkwellkit-root .ink-dt-copy:focus-within, .inkwellkit-root .ink-dt-copy.is-copied { opacity: 1; }
+.inkwellkit-root .ink-dt-copy + .ink-dt-source { margin-left: 0; }
 .inkwellkit-root .ink-dt-scroll { overflow-x: auto; border: 1px solid var(--ink-border); border-radius: var(--ink-radius); }
 .inkwellkit-root .ink-dt table { border-collapse: collapse; table-layout: fixed; min-width: 100%; margin: 0; }
 .inkwellkit-root .ink-dt th, .inkwellkit-root .ink-dt td { padding: 0; border: 0; border-right: 1px solid color-mix(in srgb, var(--ink-border) 60%, transparent); vertical-align: middle; text-align: left; font-weight: 400; background: none; }
@@ -780,7 +785,7 @@
   .inkwellkit-root :is(
     .ink-toolbar-wrap, .ink-slash-layer, .ink-popover, .ink-dialog, .ink-dt-popover, .ink-upload, .cm-tooltip, .cm-panels,
     .cm-cursorLayer, .cm-selectionLayer, .cm-placeholder, .cm-gutters, .cm-code-actions, .cm-code-copy, .cm-widgetBuffer,
-    .ink-chart-actions, .ink-chart-toggle, .ink-chart-tooltip, .ink-dt-source, .ink-dt-add, .ink-dt-new, .ink-dt-remove, .ink-dt-resize,
+    .ink-chart-actions, .ink-chart-toggle, .ink-chart-tooltip, .ink-dt-source, .ink-dt-copy, .ink-dt-add, .ink-dt-new, .ink-dt-remove, .ink-dt-resize,
     .ink-dt-gutter, .ink-dt-header-button svg, .ink-dt-date svg
   ) { display: none !important; }
   .cm-tooltip, .ink-scope { display: none !important; }
