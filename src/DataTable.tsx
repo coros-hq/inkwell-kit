@@ -50,6 +50,7 @@ function CommitInput({ value, onCommit, type = 'text', right, placeholder, disab
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   return (
+    <>
     <input
       type={type}
       value={draft}
@@ -65,6 +66,9 @@ function CommitInput({ value, onCommit, type = 'text', right, placeholder, disab
         e.stopPropagation()
       }}
     />
+    {/* An input cannot wrap its text on paper, so print shows this copy instead. */}
+    <span className={`ink-dt-print${right ? ' ink-dt-right' : ''}`} aria-hidden="true">{draft}</span>
+    </>
   )
 }
 
@@ -325,6 +329,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
           {readOnly ? (
             <span>{spec.title}</span>
           ) : (
+            <>
             <input
               key={spec.title ?? ''}
               defaultValue={spec.title ?? ''}
@@ -336,6 +341,8 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                 e.stopPropagation()
               }}
             />
+            <span className="ink-dt-print" aria-hidden="true">{spec.title}</span>
+            </>
           )}
           {onEditAsText && !readOnly && (
             <button type="button" title={labels.chartSource} aria-label={labels.chartSource} className="ink-dt-source" onClick={onEditAsText}>
@@ -347,13 +354,13 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
       <div className="ink-dt-scroll">
         <table>
           <colgroup>
-            {!readOnly && <col style={{ width: 28 }} />}
+            {!readOnly && <col className="ink-dt-gutter" style={{ width: 28 }} />}
             {spec.columns.map((c) => <col key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }} />)}
-            {!readOnly && <col style={{ width: 40 }} />}
+            {!readOnly && <col className="ink-dt-gutter" style={{ width: 40 }} />}
           </colgroup>
           <thead>
             <tr>
-              {!readOnly && <th />}
+              {!readOnly && <th className="ink-dt-gutter" />}
               {spec.columns.map((c, i) => (
                 <th key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }}>
                   <ColumnHeader
@@ -374,7 +381,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                 </th>
               ))}
               {!readOnly && (
-                <th>
+                <th className="ink-dt-gutter">
                   <button
                     type="button"
                     title={labels.dtAddColumn}
@@ -392,7 +399,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
             {spec.rows.map((row) => (
               <tr key={row.id}>
                 {!readOnly && (
-                  <td>
+                  <td className="ink-dt-gutter">
                     <button
                       type="button"
                       title={labels.removeRow}
@@ -405,11 +412,11 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                   </td>
                 )}
                 {spec.columns.map((c) => <td key={c.id}>{cell(c, row.id, row.cells[c.id])}</td>)}
-                {!readOnly && <td />}
+                {!readOnly && <td className="ink-dt-gutter" />}
               </tr>
             ))}
             {!readOnly && (
-              <tr>
+              <tr className="ink-dt-gutter">
                 <td colSpan={spec.columns.length + 2}>
                   <button type="button" className="ink-dt-new" onClick={() => commit({ ...spec, rows: [...spec.rows, { id: newId(), cells: {} }] })}>
                     <Plus size={14} /> {labels.dtNewRow}
@@ -421,7 +428,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
           {hasNumbers && spec.rows.length > 0 && (
             <tfoot>
               <tr>
-                {!readOnly && <td />}
+                {!readOnly && <td className="ink-dt-gutter" />}
                 {spec.columns.map((c) => {
                   const sum = c.type === 'number'
                     ? spec.rows.reduce((s, r) => s + (typeof r.cells[c.id] === 'number' ? (r.cells[c.id] as number) : 0), 0)
@@ -432,7 +439,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                     </td>
                   )
                 })}
-                {!readOnly && <td />}
+                {!readOnly && <td className="ink-dt-gutter" />}
               </tr>
             </tfoot>
           )}
