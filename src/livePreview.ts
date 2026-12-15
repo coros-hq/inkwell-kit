@@ -390,6 +390,12 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
           return
         }
 
+        // `\$` shows as `$`.
+        if (node.name === 'Escape') {
+          decos.push(Decoration.replace({}).range(node.from, node.from + 1))
+          return
+        }
+
         if (CONCEALED_MARK_NODES.has(node.name)) {
           let end = node.to
           // ATX heading marks ("#", "##", ...) and blockquote's ">" are each
