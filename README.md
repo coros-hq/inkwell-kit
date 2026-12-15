@@ -12,6 +12,7 @@ them, so the text reads like a finished document while staying plain markdown.
 - Charts written as markdown, with a visual chart builder
 - Formatting toolbar that users can float or dock to any side
 - Images, video, audio and files, added by button, paste or drag and drop
+- Rich paste: text copied from Word, Google Docs, Notion or a web page keeps its headings, lists, links and tables as markdown (Ctrl/Cmd+Shift+V pastes plain text)
 - Slash commands, `@` mentions, `[[wikilinks]]` and text abbreviations
 - Takes on your app's colors, font and light or dark mode
 - Lets you swap in your own buttons, menus and dialogs, or build the whole toolbar yourself
@@ -215,7 +216,7 @@ Things to get right:
 <InkwellKit features={{ charts: false, wikilinks: false }} />
 ```
 
-The switches are `charts`, `math`, `dataTables`, `tables`, `alerts`, `highlights`, `wikilinks` and `media`. A feature that
+The switches are `charts`, `math`, `dataTables`, `tables`, `alerts`, `highlights`, `wikilinks`, `media` and `richPaste`. A feature that
 is off shows as plain markdown and leaves the toolbar and slash menu.
 
 ## Labels
