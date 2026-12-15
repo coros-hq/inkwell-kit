@@ -52,6 +52,19 @@ describe('structure', () => {
   })
 })
 
+describe('checkboxes', () => {
+  const todo = '- [ ] a\n- [x] b'
+  it.each(Object.entries({
+    'checkbox classes': '<ul class="to-do-list"><li><div class="checkbox checkbox-off"></div><span>a</span></li><li><div class="checkbox checkbox-on"></div><span>b</span></li></ul>',
+    'a check mark svg in the box': '<ul><li><span class="checkbox"></span> a</li><li><span class="checkbox"><svg viewBox="0 0 14 14"><path d="M"/></svg></span> b</li></ul>',
+    'ARIA checkboxes outside a list': '<div><div role="checkbox" aria-checked="false"></div><span>a</span></div><div><div role="checkbox" aria-checked="true"></div><span>b</span></div>',
+    'inputs in paragraphs': '<p><input type="checkbox"> a</p><p><input type="checkbox" checked> b</p>',
+    'a character': '<ul><li>☐ a</li><li>☑ b</li></ul>',
+  }) as Array<[string, string]>)('reads %s', (_name, html) => {
+    expect(richPasteMarkdown(html)).toBe(todo)
+  })
+})
+
 describe('links and images', () => {
   it('keeps http, https and mailto links and drops the rest, keeping their text', () => {
     expect(md('<a href="https://a.test/x y">t</a> <a href="mailto:a@b.c">m</a> <a href="javascript:alert(1)">j</a> <a href=" jav&#x0A;ascript:alert(1)">k</a> <a href="ftp://x">f</a> <a href="/rel">r</a> <a href="vbscript:x">v</a>'))

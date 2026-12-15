@@ -27,7 +27,7 @@ interface Ctx {
   noBold: boolean
 }
 interface Tok { t: string; f: Fmt }
-interface Block { text: string; list?: boolean }
+interface Block { text: string; list?: boolean; task?: boolean }
 
 const PLAIN: Fmt = { b: false, i: false, s: false }
 /** Stands for a hard line break until the paragraph is finished. */
@@ -131,6 +131,20 @@ function inlineCode(el: Element, ctx: Ctx): string {
   return fence + (ctx.cell ? body.replace(/\|/g, '\\|') : body) + fence
 }
 
+/** A drawn checkbox: a real input, an ARIA one, or an empty element with "checkbox" in its class (Notion). */
+const isCheckbox = (el: Element) =>
+  (tagOf(el) === 'input' && el.getAttribute('type')?.toLowerCase() === 'checkbox') ||
+  el.getAttribute('role') === 'checkbox' ||
+  (/\bcheckbox\b/i.test(el.getAttribute('class') ?? '') && !el.textContent?.trim())
+
+function checkboxState(el: Element): boolean {
+  if (el.hasAttribute('checked') || el.getAttribute('aria-checked') === 'true') return true
+  if (el.getAttribute('aria-checked') === 'false') return false
+  const cls = el.getAttribute('class') ?? ''
+  // Notion draws a check mark (an svg) in a ticked box.
+  return /\b(checkbox-on|checked|is-checked)\b/i.test(cls) || !!el.querySelector('svg')
+}
+
 const isMsoMarker = (el: Element) => /mso-list\s*:\s*ignore/i.test(el.getAttribute('style') ?? '')
 
 function inlineNode(node: Node, ctx: Ctx, out: Tok[]): void {
@@ -142,7 +156,7 @@ function inlineNode(node: Node, ctx: Ctx, out: Tok[]): void {
   if (!isElement(node)) return
   const tag = tagOf(node)
   if (SKIP.has(tag) || tag === 'input' || tag === 'wbr' || isMsoMarker(node)) return
-  if (/\bcheckbox(-on|-off)?\b/.test(node.getAttribute('class') ?? '') && !node.firstChild) return
+  if (isCheckbox(node)) return
   if (tag === 'br') {
     out.push({ t: ctx.flat ? ' ' : BREAK, f: PLAIN })
     return
@@ -252,10 +266,7 @@ function findCheckbox(el: Element): boolean | undefined {
   for (const child of Array.from(el.children)) {
     const tag = tagOf(child)
     if (tag === 'ul' || tag === 'ol') continue
-    const cls = child.getAttribute('class') ?? ''
-    if (tag === 'input' && child.getAttribute('type')?.toLowerCase() === 'checkbox') return child.hasAttribute('checked')
-    if (/\bcheckbox-on\b/.test(cls)) return true
-    if (/\bcheckbox-off\b/.test(cls)) return false
+    if (isCheckbox(child)) return checkboxState(child)
     const deeper = findCheckbox(child)
     if (deeper !== undefined) return deeper
   }
@@ -272,8 +283,12 @@ function renderList(list: Element, ctx: Ctx): string {
   for (const child of Array.from(list.children)) {
     const tag = tagOf(child)
     if (tag === 'li') {
-      const checked = findCheckbox(child)
-      items.push({ task: checked === undefined ? '' : checked ? '[x] ' : '[ ] ', blocks: blocksOf(child, ctx) })
+      const blocks = blocksOf(child, ctx)
+      // Some apps write the box as a character instead.
+      const glyph = /^([☐☑☒✅✔])\s*/.exec(blocks[0]?.text ?? '')
+      if (glyph) blocks[0] = { ...blocks[0], text: blocks[0].text.slice(glyph[0].length) }
+      const checked = findCheckbox(child) ?? (glyph ? glyph[1] !== '☐' : undefined)
+      items.push({ task: checked === undefined ? '' : checked ? '[x] ' : '[ ] ', blocks })
     } else if (tag === 'ul' || tag === 'ol') {
       // Google Docs nests a sub-list beside its parent item, not inside it.
       const nested = renderList(child, ctx)
@@ -357,6 +372,13 @@ function renderMsoList(items: Element[], ctx: Ctx): string {
   return lines.join('\n')
 }
 
+function joinBlocks(blocks: Block[]): string {
+  return blocks.reduce((out, b, k) => out + (k ? (b.task && blocks[k - 1].task ? '\n' : '\n\n') : '') + b.text, '')
+}
+
+/** A paragraph that starts with a checkbox is a task item, even outside a list. */
+const blockInside = (el: Element) => Array.from(el.querySelectorAll(BLOCK_SELECTOR)).some((b) => !isCheckbox(b))
+
 function blocksOf(parent: Node, ctx: Ctx): Block[] {
   const out: Block[] = []
   let run: Node[] = []
@@ -386,6 +408,15 @@ function blocksOf(parent: Node, ctx: Ctx): Block[] {
       if (text) out.push({ text, list: true })
       continue
     }
+    if (BLOCK.has(tag) && tag !== 'li' && !blockInside(node)) {
+      const checked = findCheckbox(node)
+      if (checked !== undefined) {
+        flush()
+        const text = paragraphs(Array.from(node.childNodes), ctx).join(' ')
+        if (text) out.push({ text: `- ${checked ? '[x]' : '[ ]'} ${text}`, list: true, task: true })
+        continue
+      }
+    }
     if (!BLOCK.has(tag)) {
       if (!node.querySelector(BLOCK_SELECTOR)) { run.push(node); continue }
       // An inline element around blocks (Google Docs wraps the whole page in `<b>`) only passes its formatting down.
@@ -409,7 +440,7 @@ function blocksOf(parent: Node, ctx: Ctx): Block[] {
       const text = renderTable(node, ctx)
       if (text) out.push({ text })
     } else if (tag === 'blockquote') {
-      const inner = blocksOf(node, ctx).map((b) => b.text).join('\n\n')
+      const inner = joinBlocks(blocksOf(node, ctx))
       if (inner) out.push({ text: inner.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n') })
     } else {
       out.push(...blocksOf(node, withFormat(node, ctx)))
@@ -433,7 +464,7 @@ const parse = (html: string) => new DOMParser().parseFromString(fragment(html), 
 
 function convert(doc: Document, options: HtmlToMarkdownOptions): string {
   const ctx: Ctx = { math: options.math ?? true, fmt: PLAIN, flat: false, cell: false, noBold: false }
-  return blocksOf(doc.body, ctx).map((b) => b.text).join('\n\n').trim()
+  return joinBlocks(blocksOf(doc.body, ctx)).trim()
 }
 
 /** Converts HTML to markdown. Returns an empty string when nothing is left. */
@@ -441,7 +472,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   return convert(parse(html), options)
 }
 
-const STRUCTURE = 'h1,h2,h3,h4,h5,h6,ul,ol,table,blockquote,pre,hr,a[href],img,i,em,s,del,strike,code,input[type=checkbox]'
+const STRUCTURE = 'h1,h2,h3,h4,h5,h6,ul,ol,table,blockquote,pre,hr,a[href],img,i,em,s,del,strike,code,input[type=checkbox],[role=checkbox],[class*=checkbox]'
 const STYLED = /(?:^|;)\s*(?:font-weight\s*:\s*(?:bold|bolder|[6-9]00)|font-style\s*:\s*(?:italic|oblique)|text-decoration(?:-line)?\s*:[^;]*line-through|mso-list\s*:\s*(?!none))/i
 
 /** Whether the clipboard HTML says more than its plain text does. Text pasted from a code editor or terminal arrives as HTML too. */
