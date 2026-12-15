@@ -27,7 +27,8 @@ interface Ctx {
   noBold: boolean
 }
 interface Tok { t: string; f: Fmt }
-interface Block { text: string; list?: boolean; task?: boolean }
+/** `box` is a checkbox that starts the block: true when ticked. The text leaves the marker out. */
+interface Block { text: string; list?: boolean; box?: boolean }
 
 const PLAIN: Fmt = { b: false, i: false, s: false }
 /** Stands for a hard line break until the paragraph is finished. */
@@ -287,7 +288,8 @@ function renderList(list: Element, ctx: Ctx): string {
       // Some apps write the box as a character instead.
       const glyph = /^([☐☑☒✅✔])\s*/.exec(blocks[0]?.text ?? '')
       if (glyph) blocks[0] = { ...blocks[0], text: blocks[0].text.slice(glyph[0].length) }
-      const checked = findCheckbox(child) ?? (glyph ? glyph[1] !== '☐' : undefined)
+      const checked = findCheckbox(child) ?? (glyph ? glyph[1] !== '☐' : blocks[0]?.box)
+      if (blocks[0]?.box !== undefined) blocks[0] = { text: blocks[0].text }
       items.push({ task: checked === undefined ? '' : checked ? '[x] ' : '[ ] ', blocks })
     } else if (tag === 'ul' || tag === 'ol') {
       // Google Docs nests a sub-list beside its parent item, not inside it.
@@ -372,8 +374,10 @@ function renderMsoList(items: Element[], ctx: Ctx): string {
   return lines.join('\n')
 }
 
+const task = (b: Block) => `- [${b.box ? 'x' : ' '}] ${b.text}`.trimEnd()
+
 function joinBlocks(blocks: Block[]): string {
-  return blocks.reduce((out, b, k) => out + (k ? (b.task && blocks[k - 1].task ? '\n' : '\n\n') : '') + b.text, '')
+  return blocks.reduce((out, b, k) => out + (k ? (b.box !== undefined && blocks[k - 1].box !== undefined ? '\n' : '\n\n') : '') + (b.box === undefined ? b.text : task(b)), '')
 }
 
 /** A paragraph that starts with a checkbox is a task item, even outside a list. */
@@ -383,7 +387,11 @@ function blocksOf(parent: Node, ctx: Ctx): Block[] {
   const out: Block[] = []
   let run: Node[] = []
   const flush = () => {
-    for (const text of paragraphs(run, ctx)) out.push({ text })
+    for (const text of paragraphs(run, ctx)) {
+      // Some apps write the box as text: `[ ] a`, `- [x] a`. Escaped, that would show as brackets.
+      const box = /^(?:\\- )?\\\[([ xX])\\\]\s+(\S[\s\S]*)$/.exec(text)
+      out.push(box ? { text: box[2], box: box[1] !== ' ' } : { text })
+    }
     run = []
   }
   const kids = Array.from(parent.childNodes)
@@ -413,7 +421,7 @@ function blocksOf(parent: Node, ctx: Ctx): Block[] {
       if (checked !== undefined) {
         flush()
         const text = paragraphs(Array.from(node.childNodes), ctx).join(' ')
-        if (text) out.push({ text: `- ${checked ? '[x]' : '[ ]'} ${text}`, list: true, task: true })
+        if (text) out.push({ text, box: checked })
         continue
       }
     }

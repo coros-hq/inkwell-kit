@@ -59,6 +59,9 @@ describe('checkboxes', () => {
     'a check mark svg in the box': '<ul><li><span class="checkbox"></span> a</li><li><span class="checkbox"><svg viewBox="0 0 14 14"><path d="M"/></svg></span> b</li></ul>',
     'ARIA checkboxes outside a list': '<div><div role="checkbox" aria-checked="false"></div><span>a</span></div><div><div role="checkbox" aria-checked="true"></div><span>b</span></div>',
     'inputs in paragraphs': '<p><input type="checkbox"> a</p><p><input type="checkbox" checked> b</p>',
+    'text in a list item': '<ul><li>[ ] a</li><li>[x] b</li></ul>',
+    'text in paragraphs': '<p>[ ] a</p><p>[X] b</p>',
+    'text with its own bullet': '<p>- [ ] a</p><p>- [x] b</p>',
     'a character': '<ul><li>☐ a</li><li>☑ b</li></ul>',
   }) as Array<[string, string]>)('reads %s', (_name, html) => {
     expect(richPasteMarkdown(html)).toBe(todo)
