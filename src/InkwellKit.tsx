@@ -7,6 +7,7 @@ import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Exte
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
 import { markdownSupport } from './markdownSupport.js'
+import { printDocument, printSupport } from './print.js'
 import { isFilePaste } from './paste/clipboard.js'
 import { richPaste } from './paste/richPaste.js'
 import { languages } from '@codemirror/language-data'
@@ -88,6 +89,8 @@ export interface InkwellKitHandle {
   getState: () => EditorSnapshot
   /** Calls `listener` now and whenever that state changes. Returns an unsubscribe. */
   subscribe: (listener: (state: EditorSnapshot) => void) => () => void
+  /** Opens the print dialog for the document. Waits for images to load first, so use this rather than `window.print()` for long documents. */
+  print: () => Promise<void>
   /** The underlying CodeMirror view, or null before mount. */
   readonly view: EditorView | null
 }
@@ -315,6 +318,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           ])),
           interactions,
           markdownSupport(languages),
+          printSupport,
           // After the link handler in markdownSupport, which has first say.
           richPaste(),
           // Order matters: markdown styles must win ties over code styles.
@@ -421,6 +425,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       if (view) view.dispatch(view.state.replaceSelection(text))
     },
     run: (command, color) => { if (viewRef.current) runCommand(viewRef.current, command, color) },
+    print: () => (viewRef.current ? printDocument(viewRef.current) : Promise.resolve()),
     getState: () => snapshotRef.current,
     subscribe: (listener) => {
       listeners.add(listener)

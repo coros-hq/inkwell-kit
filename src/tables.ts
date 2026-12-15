@@ -46,7 +46,8 @@ export function selectionAwareField(build: (state: EditorState, spans: Selection
   return StateField.define<SelectionAwareValue>({
     create: run,
     update: (value, tr) => {
-      if (tr.docChanged || tr.startState.readOnly !== tr.state.readOnly) return run(tr.state)
+      // The tree can also change with no edit: far below the viewport it is parsed in the background.
+      if (tr.docChanged || tr.startState.readOnly !== tr.state.readOnly || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return run(tr.state)
       if (tr.selection && (selectionTouches(tr.startState, value.spans) || selectionTouches(tr.state, value.spans))) {
         return run(tr.state)
       }

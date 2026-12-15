@@ -1,17 +1,18 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Calendar as CalendarIcon, Moon, RotateCcw, Sun } from 'lucide-react'
+import { Calendar as CalendarIcon, FileText, Moon, Printer, RotateCcw, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
+import printSample from '../test/print/fixture.md?raw'
 import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
 import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
 import webHtml from '../test/paste/fixtures/hand-made-web-page.html?raw'
-import { InkwellKit, TOOLBAR_POSITIONS, type EditorComponents, type ToolbarPosition } from '../src'
+import { InkwellKit, TOOLBAR_POSITIONS, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
 
 /** The playground's own shadcn parts, plugged into the editor. */
 const OWN_COMPONENTS: Partial<EditorComponents> = {
@@ -106,6 +107,7 @@ const NOTES = [
 
 function App() {
   const [value, setValue] = useState(SAMPLE)
+  const editor = useRef<InkwellKitHandle>(null)
   const [mode, setMode] = useState<'live' | 'source'>('live')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
@@ -159,6 +161,14 @@ function App() {
         <span data-testid="status" className="ml-auto text-sm text-muted-foreground">
           {value.length} characters {opened}
         </span>
+        <Button variant="outline" size="sm" onClick={() => setValue(printSample)} title="Several pages: tables, a data table, code, math, an image, a chart">
+          <FileText />
+          Print sample
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void editor.current?.print()} title="ref.print(): waits for images, then opens the print dialog">
+          <Printer />
+          Print
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setValue(SAMPLE)}>
           <RotateCcw />
           Reset
@@ -174,6 +184,7 @@ function App() {
       </header>
       <main className="min-h-0 flex-1">
         <InkwellKit
+          ref={editor}
           value={value}
           onChange={setValue}
           mode={mode}
