@@ -7,6 +7,8 @@ import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Exte
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
 import { markdownSupport } from './markdownSupport.js'
+import { isFilePaste } from './paste/clipboard.js'
+import { richPaste } from './paste/richPaste.js'
 import { languages } from '@codemirror/language-data'
 import { codeHighlighting, markdownHighlighting, shellHighlightPlugin } from './highlighting.js'
 import { completion, tryAbbreviationReplace } from './completion.js'
@@ -313,6 +315,8 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           ])),
           interactions,
           markdownSupport(languages),
+          // After the link handler in markdownSupport, which has first say.
+          richPaste(),
           // Order matters: markdown styles must win ties over code styles.
           codeHighlighting,
           markdownHighlighting,
@@ -466,12 +470,8 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     void uploadFiles(view, files, at)
   }
   const onPaste = (event: ClipboardEvent) => {
-    const files = Array.from(event.clipboardData.files)
-    // Office apps add a picture of copied text; the text is what was meant. A
-    // copied file may come with its own name as text.
-    const text = event.clipboardData.getData('text/plain').trim()
-    if (text && text !== files.map((f) => f.name).join('\n')) return
-    takeFiles(event, files)
+    // Office apps add a picture of copied text; the text is what was meant.
+    if (isFilePaste(event.clipboardData)) takeFiles(event, Array.from(event.clipboardData.files))
   }
   const onDrop = (event: DragEvent) => {
     const at = viewRef.current?.posAtCoords({ x: event.clientX, y: event.clientY }, false)
