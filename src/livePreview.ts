@@ -331,7 +331,7 @@ function buildLiveMarkdownDecorations(view: EditorView): DecorationSet {
           const firstLine = view.state.doc.lineAt(node.from)
           const m = node.node.parent?.name === 'Blockquote' ? null : firstLine.text.match(ALERT_LINE_RE)
           if (!features.alerts || !m || !(ALERT_TYPES as readonly string[]).includes(m[3].toLowerCase())) {
-            decorateBlockLines(view, decos, node.from, node.to, 'cm-line-blockquote')
+            decorateBlockLines(view, decos, node.from, node.to, 'cm-line-blockquote', 'cm-line-blockquote-first', 'cm-line-blockquote-last')
           } else {
             const type = parseAlertType(m[3])
             decorateBlockLines(view, decos, node.from, node.to, `cm-line-alert md-alert-${type}`, 'cm-line-alert-first', 'cm-line-alert-last')
@@ -483,7 +483,7 @@ export const liveMarkdownPlugin = ViewPlugin.fromClass(
     }
     update(update: ViewUpdate) {
       if (update.docChanged || update.viewportChanged || update.selectionSet ||
-          update.startState.readOnly !== update.state.readOnly) {
+          update.startState.readOnly !== update.state.readOnly || syntaxTree(update.state) !== syntaxTree(update.startState)) {
         this.decorations = buildLiveMarkdownDecorations(update.view)
       }
     }

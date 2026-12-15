@@ -7,6 +7,7 @@ import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Exte
 import { EditorView, drawSelection, keymap, placeholder as placeholderExtension, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands'
 import { markdownSupport } from './markdownSupport.js'
+import { printDocument, printSupport } from './print.js'
 import { languages } from '@codemirror/language-data'
 import { codeHighlighting, markdownHighlighting, shellHighlightPlugin } from './highlighting.js'
 import { completion, tryAbbreviationReplace } from './completion.js'
@@ -86,6 +87,8 @@ export interface InkwellKitHandle {
   getState: () => EditorSnapshot
   /** Calls `listener` now and whenever that state changes. Returns an unsubscribe. */
   subscribe: (listener: (state: EditorSnapshot) => void) => () => void
+  /** Opens the print dialog for the document. Waits for images to load first, so use this rather than `window.print()` for long documents. */
+  print: () => Promise<void>
   /** The underlying CodeMirror view, or null before mount. */
   readonly view: EditorView | null
 }
@@ -313,6 +316,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           ])),
           interactions,
           markdownSupport(languages),
+          printSupport,
           // Order matters: markdown styles must win ties over code styles.
           codeHighlighting,
           markdownHighlighting,
@@ -417,6 +421,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       if (view) view.dispatch(view.state.replaceSelection(text))
     },
     run: (command, color) => { if (viewRef.current) runCommand(viewRef.current, command, color) },
+    print: () => (viewRef.current ? printDocument(viewRef.current) : Promise.resolve()),
     getState: () => snapshotRef.current,
     subscribe: (listener) => {
       listeners.add(listener)

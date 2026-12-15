@@ -74,6 +74,13 @@ function inlineRegExp(): RegExp {
 }
 
 function buildMathDecorations(state: EditorState, spans: SelectionSpan[]): DecorationSet {
+  const decorations = findMath(state, spans)
+  // Printing cannot wait for an import, so KaTeX is fetched as soon as the document has a formula anywhere.
+  if (spans.length) void loadKatex()
+  return decorations
+}
+
+function findMath(state: EditorState, spans: SelectionSpan[]): DecorationSet {
   const doc = state.doc
   const decos: Range<Decoration>[] = []
   // Code is never math. Ranges stay sorted and un-nested for overlapsAny's binary search.
