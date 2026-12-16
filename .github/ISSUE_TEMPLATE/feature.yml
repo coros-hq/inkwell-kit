@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to InkwellKit.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: What are you building?
+      description: Describe who uses the editor and what they need to do.
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing?
+      description: Give an example of the behaviour you would like.
+    validations:
+      required: true
