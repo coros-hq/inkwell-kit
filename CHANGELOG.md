@@ -32,3 +32,41 @@
 - Tables, charts and other blocks far below the viewport were drawn as source until the next edit, because the
   decorations were not rebuilt when the background parse finished.
 - KaTeX is loaded as soon as the document contains a formula, not when the first one scrolls into view.
+
+## 0.4.1 - 2026-12-14
+
+### Changed
+
+- Only the package version changed in Git (from git history, unverified).
+
+## 0.4.0 - 2026-12-14
+
+### Added
+
+- KaTeX math, typed data tables and a themed date picker with a replaceable `DatePicker` slot.
+
+### Changed
+
+- Reduced the editor bundle size.
+
+## 0.3.1 - 2026-12-08
+
+### Added
+
+- Homepage, repository and issue tracker links in the package metadata.
+
+### Changed
+
+- Updated the README.
+
+## 0.3.0 - 2026-12-07
+
+### Added
+
+- Images, video, audio and file attachments with upload progress and URL resolution.
+
+## 0.2.0 - 2026-12-07
+
+### Added
+
+- Custom UI components through the editor's `components` prop.
