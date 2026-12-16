@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/logo.svg" alt="InkwellKit logo" width="96" height="96">
+</p>
+
 # InkwellKit
 
 A live-preview markdown editor for React.
