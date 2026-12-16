@@ -1,3 +1,9 @@
 node_modules
 dist
 *.tgz
+
+graphify-out/
+.impeccable/
+*.tsbuildinfo
+test-results/
+.DS_Store

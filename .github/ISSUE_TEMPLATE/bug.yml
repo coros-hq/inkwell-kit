@@ -1,0 +1,42 @@
+name: Bug report
+description: Report unexpected editor behaviour.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: InkwellKit version
+      placeholder: "0.5.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Framework and bundler
+      description: Include the versions of React, your framework and your bundler.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Share a small example or link, the Markdown input and the steps to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
