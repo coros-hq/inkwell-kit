@@ -9,8 +9,10 @@ In a Vite production build the editor adds about 232 kB gzipped on top of React,
 
 [Live demo](https://coros-hq.github.io/inkwell-kit/) · [Playground source](playground/) · [GitHub repository](https://github.com/coros-hq/inkwell-kit) · [Report an issue](https://github.com/coros-hq/inkwell-kit/issues)
 
-<!-- TODO: docs/media/demo.gif -->
-<!-- ![Live preview hiding Markdown marks as the caret moves, followed by editing a data table](docs/media/demo.gif) -->
+<!--[![The InkwellKit website: "Markdown that reads like the page", above a sample document in the editor](docs/media/website.png)](https://coros-hq.github.io/inkwell-kit/)
+-->
+
+![Typing Markdown in the editor: formatting, an alert, a task list, math, a table and a code block render as you go, then source mode shows the plain Markdown](docs/media/demo.gif)
 
 ## Features
 
@@ -44,17 +46,17 @@ Vite or webpack that can import CSS.
 ## Quick start
 
 ```tsx
-import { useState } from 'react'
-import { InkwellKit } from 'inkwellkit'
-import 'inkwellkit/style.css'
+import { useState } from "react";
+import { InkwellKit } from "inkwellkit";
+import "inkwellkit/style.css";
 
 export function Notes() {
-  const [value, setValue] = useState('# Hello')
+  const [value, setValue] = useState("# Hello");
   return (
     <div style={{ height: 500 }}>
       <InkwellKit value={value} onChange={setValue} />
     </div>
-  )
+  );
 }
 ```
 
@@ -65,29 +67,29 @@ editing area; the content appears in the browser.
 
 ## Props
 
-| Prop | Type | Description |
-|---|---|---|
-| `value` | `string` | Markdown, for a controlled editor |
-| `defaultValue` | `string` | Starting markdown, for an uncontrolled editor |
-| `onChange` | `(value: string) => void` | Fires for user edits only, not for changes to `value` |
-| `mode` | `'live' \| 'source'` | `'live'` is the default |
-| `theme` | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming) |
-| `readOnly` | `boolean` | Blocks editing and hides the toolbar |
-| `placeholder` | `string` | Shown while empty |
-| `toolbar` | `boolean \| ToolbarItem[] \| (api) => ReactNode` | `true` by default. See [Toolbar](docs/toolbar.md) |
-| `components` | `Partial<EditorComponents>` | See [Your own components](docs/components.md) |
-| `features` | `Partial<Features>` | See [Turning features off](#turning-features-off) |
-| `labels` | `Partial<Labels>` | See [Labels](#labels) |
-| `toolbarPosition` | `ToolbarPosition` | Controlled toolbar position |
-| `defaultToolbarPosition` | `ToolbarPosition` | `'floating'` by default |
-| `onToolbarPositionChange` | `(position) => void` | The user moved the toolbar |
-| `media` | `MediaOptions` | See [Images and files](docs/media.md) |
-| `links` | `LinkAdapter` | See [Links and mentions](docs/editing.md#links-and-mentions) |
-| `slashCommands` | `SlashCommand[] \| (defaults) => SlashCommand[]` | See [Slash commands](docs/editing.md#slash-commands) |
-| `abbreviations` | `Record<string, string>` | Extra text expansions |
-| `abbreviationTrigger` | `string` | `':'` by default |
-| `extensions` | `Extension[]` | Extra CodeMirror extensions. Keep the array stable between renders |
-| `className`, `style`, `aria-label` | | Applied to the editor |
+| Prop                               | Type                                              | Description                                                        |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `value`                            | `string`                                          | Markdown, for a controlled editor                                  |
+| `defaultValue`                     | `string`                                          | Starting markdown, for an uncontrolled editor                      |
+| `onChange`                         | `(value: string) => void`                         | Fires for user edits only, not for changes to `value`              |
+| `mode`                             | `'live' \| 'source'`                              | `'live'` is the default                                            |
+| `theme`                            | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming)                   |
+| `readOnly`                         | `boolean`                                         | Blocks editing and hides the toolbar                               |
+| `placeholder`                      | `string`                                          | Shown while empty                                                  |
+| `toolbar`                          | `boolean \| ToolbarItem[] \| (api) => ReactNode`  | `true` by default. See [Toolbar](docs/toolbar.md)                  |
+| `components`                       | `Partial<EditorComponents>`                       | See [Your own components](docs/components.md)                      |
+| `features`                         | `Partial<Features>`                               | See [Turning features off](#turning-features-off)                  |
+| `labels`                           | `Partial<Labels>`                                 | See [Labels](#labels)                                              |
+| `toolbarPosition`                  | `ToolbarPosition`                                 | Controlled toolbar position                                        |
+| `defaultToolbarPosition`           | `ToolbarPosition`                                 | `'floating'` by default                                            |
+| `onToolbarPositionChange`          | `(position) => void`                              | The user moved the toolbar                                         |
+| `media`                            | `MediaOptions`                                    | See [Images and files](docs/media.md)                              |
+| `links`                            | `LinkAdapter`                                     | See [Links and mentions](docs/editing.md#links-and-mentions)       |
+| `slashCommands`                    | `SlashCommand[] \| (defaults) => SlashCommand[]`  | See [Slash commands](docs/editing.md#slash-commands)               |
+| `abbreviations`                    | `Record<string, string>`                          | Extra text expansions                                              |
+| `abbreviationTrigger`              | `string`                                          | `':'` by default                                                   |
+| `extensions`                       | `Extension[]`                                     | Extra CodeMirror extensions. Keep the array stable between renders |
+| `className`, `style`, `aria-label` |                                                   | Applied to the editor                                              |
 
 A `ref` gives you `focus()`, `getValue()`, `insert(text)`, `run(command)`, `print()`, `getState()`,
 `subscribe(listener)` and the CodeMirror `view`.
@@ -106,7 +108,14 @@ is off shows as plain markdown and leaves the toolbar and slash menu.
 Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
 
 ```tsx
-<InkwellKit labels={{ bold: 'Gras', copy: 'Copier', dtCopyMarkdown: 'Copier en Markdown', slash: { todo: { label: 'Tâche' } } }} />
+<InkwellKit
+  labels={{
+    bold: "Gras",
+    copy: "Copier",
+    dtCopyMarkdown: "Copier en Markdown",
+    slash: { todo: { label: "Tâche" } },
+  }}
+/>
 ```
 
 ## Guides
