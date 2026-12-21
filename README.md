@@ -208,6 +208,7 @@ pnpm build:playground
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm size         # bundle budgets, after pnpm build
 ```
 
 [Release instructions](docs/releasing.md) · [Changelog](CHANGELOG.md)

@@ -29,3 +29,10 @@ Start from a clean checkout of the release branch. Replace `X.Y.Z` with the new 
    git push origin vX.Y.Z
    gh release create vX.Y.Z --notes-file RELEASE_NOTES_X.Y.Z.md
    ```
+
+## Bundle size
+
+`pnpm size` (after `pnpm build`, and in CI) builds a small app against `dist` and checks three gzip budgets in `scripts/size-budgets.mjs`: the first load on top of React, KaTeX's lazy chunks, and `dist/remark.js`. It also fails if KaTeX moves into the first load or `dist/remark.js` imports React, CodeMirror, KaTeX or CSS.
+
+Raise a budget only for a change you can name in the pull request, such as a new feature or a dependency upgrade, and update the README's "Bundle size" numbers with it. A change that was not meant to add weight is a bug to fix, not a budget to raise.
+
