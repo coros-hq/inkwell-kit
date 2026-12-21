@@ -208,6 +208,7 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const Icon = TYPE_ICONS[column.type]
+  const rtl = !!ref.current && getComputedStyle(ref.current).direction === 'rtl'
 
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault()
@@ -215,8 +216,10 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
     const th = ref.current?.parentElement
     if (!th) return
     const startX = e.clientX
+    // The handle sits on the end edge: dragging toward the start shrinks a left-to-right column and grows a right-to-left one.
+    const sign = getComputedStyle(th).direction === 'rtl' ? -1 : 1
     const startW = th.getBoundingClientRect().width
-    const width = (ev: PointerEvent) => Math.round(Math.max(MIN_WIDTH, startW + ev.clientX - startX))
+    const width = (ev: PointerEvent) => Math.round(Math.max(MIN_WIDTH, startW + sign * (ev.clientX - startX)))
     const move = (ev: PointerEvent) => { th.style.width = `${width(ev)}px` }
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move)
@@ -263,8 +266,9 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
           <hr />
           <Item icon={ArrowUpAZ} onClick={() => { onSort(1); close() }}>{labels.dtSortAscending}</Item>
           <Item icon={ArrowDownAZ} onClick={() => { onSort(-1); close() }}>{labels.dtSortDescending}</Item>
-          {index > 0 && <Item icon={ArrowLeft} onClick={() => { onMove(-1); close() }}>{labels.dtMoveLeft}</Item>}
-          {index < count - 1 && <Item icon={ArrowRight} onClick={() => { onMove(1); close() }}>{labels.dtMoveRight}</Item>}
+          {/* "Left" and "right" are on screen, so in a right-to-left table they swap places in the column order. */}
+          {(rtl ? index < count - 1 : index > 0) && <Item icon={ArrowLeft} onClick={() => { onMove(rtl ? 1 : -1); close() }}>{labels.dtMoveLeft}</Item>}
+          {(rtl ? index > 0 : index < count - 1) && <Item icon={ArrowRight} onClick={() => { onMove(rtl ? -1 : 1); close() }}>{labels.dtMoveRight}</Item>}
           <hr />
           <Item icon={Trash2} danger onClick={() => { onDelete(); close() }}>{labels.dtDeleteColumn}</Item>
         </Popover>

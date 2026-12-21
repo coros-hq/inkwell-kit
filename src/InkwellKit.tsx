@@ -36,6 +36,7 @@ import { useHostTheme } from './hostTheme.js'
 import { LinkDialog, linkBuilder, linkRequest, type LinkRequest } from './linkDialog.js'
 import { canUpload, External, uploadFiles, uploadsField } from './uploads.js'
 import { linkAt, openExternalDefault } from './links.js'
+import { directionSupport, resolveDir, type TextDirection } from './direction.js'
 
 /** `auto` follows the app around the editor. */
 export type ThemeMode = 'light' | 'dark' | 'auto'
@@ -70,6 +71,12 @@ export interface InkwellKitProps extends EditorConfig {
   defaultToolbarPosition?: ToolbarPosition
   /** Called when the user moves the toolbar. Save it here to keep their choice. */
   onToolbarPositionChange?: (position: ToolbarPosition) => void
+  /**
+   * Text direction. `auto` (default) follows the element the editor sits in, and lets each
+   * line take its own direction, so Arabic and English lines mix. `ltr` and `rtl` force one
+   * direction for the whole editor.
+   */
+  dir?: TextDirection
   placeholder?: string
   /** Extra CodeMirror extensions (collaboration, linting, …). */
   extensions?: Extension[]
@@ -220,12 +227,13 @@ const darkExtension = (dark: boolean) =>
 
 export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function InkwellKit(props, ref) {
   const {
-    value, defaultValue, mode = 'live', theme = 'auto', readOnly = false, placeholder, extensions,
+    value, defaultValue, mode = 'live', dir: dirProp, theme = 'auto', readOnly = false, placeholder, extensions,
     className, style, 'aria-label': ariaLabel = 'Markdown editor',
     toolbar = true, toolbarPosition, defaultToolbarPosition = 'floating', onToolbarPositionChange,
   } = props
   const [ownPosition, setOwnPosition] = useState(defaultToolbarPosition)
   const position = toolbarPosition ?? ownPosition
+  const dir = resolveDir(dirProp)
   const showToolbar = toolbar !== false && !readOnly
   const features = resolveFeatures(props.features)
   const labels = resolveLabels(props.labels)
@@ -276,6 +284,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     marks: new Compartment(),
     mode: new Compartment(),
     theme: new Compartment(),
+    direction: new Compartment(),
     readOnly: new Compartment(),
     placeholder: new Compartment(),
     label: new Compartment(),
@@ -330,6 +339,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           completion,
           autocompleteTheme,
           EditorView.lineWrapping,
+          compartments.direction.of(directionSupport(dir)),
           compartments.theme.of(darkExtension(themeMode === 'dark')),
           compartments.placeholder.of(placeholder ? placeholderExtension(placeholder) : []),
           compartments.label.of(EditorView.contentAttributes.of({ 'aria-label': ariaLabel })),
@@ -412,6 +422,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     reconfigure(compartments.marks, marks(features))
   }, [mode, previewKey])
   useEffect(() => { reconfigure(compartments.theme, darkExtension(themeMode === 'dark')) }, [themeMode])
+  useEffect(() => { reconfigure(compartments.direction, directionSupport(dir)) }, [dir])
   useEffect(() => { reconfigure(compartments.readOnly, readOnlyExtension(readOnly)) }, [readOnly])
   useEffect(() => { reconfigure(compartments.placeholder, placeholder ? placeholderExtension(placeholder) : []) }, [placeholder])
   useEffect(() => { reconfigure(compartments.label, EditorView.contentAttributes.of({ 'aria-label': ariaLabel })) }, [ariaLabel])
@@ -518,6 +529,8 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
     </div>
   )
   /** Theme for dialog content that a custom component renders outside the editor. */
+  /** Direction a dialog outside the editor has to be given, since it cannot inherit it. */
+  const scopeDir = () => (rootRef.current ? getComputedStyle(rootRef.current).direction : 'ltr') as 'ltr' | 'rtl'
   const scopeStyle = () => {
     const inline = rootRef.current?.style
     const found = Array.from(inline ?? []).filter((name) => name.startsWith('--ink-'))
@@ -534,6 +547,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
         className={className ? `inkwellkit-root ${className}` : 'inkwellkit-root'}
         data-theme={themeMode}
         data-mode={mode}
+        dir={dir === 'auto' ? undefined : dir}
         data-toolbar={showToolbar ? position : undefined}
         data-slash={customSlashMenu ? 'custom' : undefined}
         style={{ ...variables, ...style } as CSSProperties}
@@ -545,7 +559,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
         {chart && !readOnly && (
           <ChartDialog
             source={chart.source}
-            scope={{ theme: themeMode, style: scopeStyle() }}
+            scope={{ theme: themeMode, style: scopeStyle(), dir: scopeDir() }}
             onSave={saveChart}
             onClose={() => { openChart(null); refocus() }}
           />
@@ -553,7 +567,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
         {link && !readOnly && (
           <LinkDialog
             request={link}
-            scope={{ theme: themeMode, style: scopeStyle() }}
+            scope={{ theme: themeMode, style: scopeStyle(), dir: scopeDir() }}
             onSave={saveLink}
             onClose={() => { openLink(null); refocus() }}
           />

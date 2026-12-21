@@ -4,6 +4,13 @@
 
 ### Added
 
+- Right-to-left support. A new `dir` prop (`'auto'` by default, `'ltr'`, `'rtl'`). In `auto` the editor follows the
+  direction of the element it sits in and each line takes the direction of its first letter, so Arabic, Persian, Urdu
+  and Hebrew lines mix with English ones. `'ltr'` and `'rtl'` force one direction. Code blocks, inline code, math, URLs
+  and file names stay left to right inside right-to-left text. Lists, task checkboxes, quotes, tables, data tables and
+  the toolbar mirror, and the caret and arrow keys follow the visual order. The stylesheet now uses logical properties,
+  and English documents render exactly as before. The toolbar's `left` and `right` positions stay physical. See
+  `docs/rtl.md`.
 - `inkwellkit/remark`: a remark plugin (default and named export `remarkInkwellBlocks`) that turns ```table blocks into
   a real table and ```chart blocks into an inline SVG with a title, a legend and a text alternative, for react-markdown,
   MDX, Astro and plain unified. A block it cannot read, or one in a quote or another fence, stays a code block. It

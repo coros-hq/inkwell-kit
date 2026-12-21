@@ -60,3 +60,15 @@ const { active } = useEditorState(editor)
 <button aria-pressed={active.bold} onClick={() => editor.current?.run('bold')}>Bold</button>
 <InkwellKit ref={editor} toolbar={false} />
 ```
+
+## Right-to-left
+
+The toolbar follows the editor's `dir` (see [Right-to-left languages](rtl.md)): in a right-to-left page the buttons run from the right, and in a horizontal toolbar the arrow keys move in the direction you see, so Left goes to the next button.
+
+`toolbarPosition` values are physical screen sides and do not flip. `'left'` is the left edge of the screen in both directions, and a menu opens on the side facing the editor, so the floating toolbar, the docked bar and its menus stay where you put them. If you want the bar on the reading-start side, pick the position from your own `dir`:
+
+```tsx
+<InkwellKit dir={dir} defaultToolbarPosition={dir === 'rtl' ? 'right' : 'left'} />
+```
+
+A custom `toolbar` function renders inside the editor's root, so it inherits the direction. Use logical CSS (`margin-inline-start`, `text-align: start`) in it.

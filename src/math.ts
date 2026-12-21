@@ -48,6 +48,8 @@ class KatexWidget extends WidgetType {
     const el = document.createElement(this.display ? 'div' : 'span')
     el.className = this.display ? 'cm-math cm-math-block' : 'cm-math cm-math-inline'
     el.setAttribute('aria-label', this.tex)
+    // Formulas read left to right, even inside right-to-left text.
+    el.dir = 'ltr'
     this.draw(el)
     if (!katex) {
       // The source shows until KaTeX arrives.

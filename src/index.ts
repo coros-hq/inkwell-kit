@@ -1,6 +1,7 @@
 import './styles.css'
 
 export { InkwellKit, useEditorState } from './InkwellKit.js'
+export type { TextDirection } from './direction.js'
 export type { InkwellKitProps, InkwellKitHandle, ThemeMode, ThemeOptions } from './InkwellKit.js'
 export { DEFAULT_TOOLBAR, TOOLBAR_POSITIONS } from './Toolbar.js'
 export type { CustomToolbarItem, ToolbarApi, ToolbarItem, ToolbarPosition } from './Toolbar.js'

@@ -41,7 +41,7 @@ function toSpec({ type, title, series, rows }: Form): ChartSpec {
 interface ChartDialogProps {
   source?: string
   /** The editor's theme, for a dialog that your component renders outside the editor. */
-  scope: { theme: string; style: CSSProperties }
+  scope: { theme: string; style: CSSProperties; dir?: 'ltr' | 'rtl' }
   onSave: (spec: ChartSpec) => void
   onClose: () => void
 }
@@ -77,7 +77,7 @@ export function ChartDialog({ source, scope, onSave, onClose }: ChartDialogProps
       onClose={onClose}
       onSubmit={save}
       footer={
-        <div className="ink-scope ink-actions" data-theme={scope.theme} style={scope.style}>
+        <div className="ink-scope ink-actions" data-theme={scope.theme} dir={scope.dir} style={scope.style}>
           <Button label={labels.row} icon={<Plus />} variant="outline" disabled={form.rows.length >= MAX_ROWS} onMouseDown={keep}
             onClick={() => update({ rows: [...form.rows, { label: '', values: form.series.map(() => '0') }] })}>
             {labels.row}
@@ -95,7 +95,7 @@ export function ChartDialog({ source, scope, onSave, onClose }: ChartDialogProps
         </div>
       }
     >
-      <div className="ink-scope ink-chart-form" data-theme={scope.theme} style={scope.style}>
+      <div className="ink-scope ink-chart-form" data-theme={scope.theme} dir={scope.dir} style={scope.style}>
         <SegmentedControl
           label={labels.chartType}
           value={form.type}

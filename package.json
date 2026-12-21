@@ -47,6 +47,7 @@
     "test": "vitest run",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
     "print-check": "node scripts/print-check.mjs",
+    "rtl-check": "node scripts/rtl-check.mjs",
     "copy-table-check": "node scripts/copy-table-check.mjs"
   },
   "peerDependencies": {
