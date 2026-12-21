@@ -127,6 +127,7 @@ Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
 - [Toolbar](docs/toolbar.md) and [Your own components](docs/components.md)
 - [Data tables and Copy as Markdown](docs/data-tables.md)
 - [Charts](docs/charts.md)
+- [Showing tables and charts outside the editor](docs/remark.md) (a remark plugin)
 - [Images and files](docs/media.md)
 - [Slash commands, links, mentions, abbreviations and shortcuts](docs/editing.md)
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `inkwellkit/remark`: a remark plugin (default and named export `remarkInkwellBlocks`) that turns ```table blocks into
+  a real table and ```chart blocks into an inline SVG with a title, a legend and a text alternative, for react-markdown,
+  MDX, Astro and plain unified. A block it cannot read, or one in a quote or another fence, stays a code block. It
+  imports no React, CodeMirror, KaTeX or CSS (about 10.7 kB, 4.2 kB gzipped), and uses the editor's `--ink-chart-1..8`
+  colours with fallbacks. The Sum row is not shown. See `docs/remark.md`.
+
 ## 0.5.0 - 2026-12-15
 
 ### Added

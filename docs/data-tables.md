@@ -1,7 +1,8 @@
 ## Data tables
 
 A `table` fenced block holds typed columns and rows as JSON and shows as an editable table (`/datatable` adds one).
-Outside the editor that block is only JSON, so each table has a **Copy as Markdown** button next to its source button. It
+Outside the editor that block is only JSON. To show it as a table in react-markdown, MDX or Astro, use the
+[remark plugin](remark.md). Each table also has a **Copy as Markdown** button next to its source button. It
 puts two formats on the clipboard in one write:
 
 - `text/plain`: a GitHub-flavoured pipe table, for a markdown field, an issue, a README or Slack.
