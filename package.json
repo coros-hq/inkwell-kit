@@ -37,17 +37,26 @@
       "types": "./dist/remark.d.ts",
       "import": "./dist/remark.js"
     },
+    "./locales/zh": {
+      "types": "./dist/locales/zh.d.ts",
+      "import": "./dist/locales/zh.js"
+    },
+    "./locales/ja": {
+      "types": "./dist/locales/ja.d.ts",
+      "import": "./dist/locales/ja.js"
+    },
     "./style.css": "./dist/style.css"
   },
   "scripts": {
     "dev": "vite --config playground/vite.config.ts",
     "build:playground": "vite build --config playground/vite.config.ts",
-    "build": "vite build && vite build --config vite.remark.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.remark.config.ts && vite build --config vite.locales.config.ts && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
     "print-check": "node scripts/print-check.mjs",
-    "copy-table-check": "node scripts/copy-table-check.mjs"
+    "copy-table-check": "node scripts/copy-table-check.mjs",
+    "cjk-check": "node scripts/cjk-check.mjs"
   },
   "peerDependencies": {
     "react": ">=18.2",

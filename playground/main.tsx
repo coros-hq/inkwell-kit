@@ -7,6 +7,10 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import './styles.css'
+import SAMPLE from './samples/english.md?raw'
+import zhHansSample from '../test/cjk/zh-hans.md?raw'
+import zhHantSample from '../test/cjk/zh-hant.md?raw'
+import jaSample from '../test/cjk/ja.md?raw'
 import printSample from '../test/print/fixture.md?raw'
 import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
@@ -67,58 +71,6 @@ const copyAsHtml = async (html: string) => {
   })])
 }
 
-const SAMPLE = `# Welcome
-
-Type **markdown**, \`inline code\` and the marks hide when you move away. Try \`/\` for commands, \`@\` to mention a note, or \`:today\` for the date.
-
-> [!TIP]
-> Alerts render in place.
-
-- [ ] A task
-- [x] A finished one
-
-| Plan | Price |
-| ---- | ----: |
-| Free |     0 |
-
-\`\`\`table
-{
-  "title": "Reading | list",
-  "columns": [
-    { "id": "c1", "name": "Title", "type": "text" },
-    { "id": "c2", "name": "Pages", "type": "number" },
-    { "id": "c3", "name": "Status", "type": "select", "options": [{ "id": "o1", "label": "Reading", "color": "blue" }, { "id": "o2", "label": "Done", "color": "green" }] },
-    { "id": "c4", "name": "Owned", "type": "checkbox" },
-    { "id": "c5", "name": "Finished", "type": "date" },
-    { "id": "c6", "name": "", "type": "url" }
-  ],
-  "rows": [
-    { "id": "r1", "cells": { "c1": "Dune | part 1", "c2": 412, "c3": "o1", "c4": true, "c5": "2026-12-14", "c6": "https://example.com/dune" } },
-    { "id": "r2", "cells": { "c1": "Two\\nlines", "c2": 1234.5, "c3": "o2", "c4": false } },
-    { "id": "r3", "cells": { "c1": "Empty row" } }
-  ]
-}
-\`\`\`
-
-\`\`\`bash
-pnpm add inkwellkit
-\`\`\`
-
-\`\`\`chart
-{
-  "type": "bar",
-  "title": "Weekly sales",
-  "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
-  "datasets": [
-    { "label": "Online", "data": [12, 19, 15, 22, 28] },
-    { "label": "In store", "data": [8, 11, 9, 14, 17] }
-  ]
-}
-\`\`\`
-
-See [[Roadmap]] or https://example.com.
-`
-
 const NOTES = [
   { id: 'roadmap', title: 'Roadmap' },
   { id: 'meeting', title: 'Meeting notes' },
@@ -130,6 +82,8 @@ function App() {
   const [mode, setMode] = useState<'live' | 'source'>('live')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
+  /** Set by the Chinese and Japanese samples, and cleared by Reset. */
+  const [lang, setLang] = useState<string | undefined>()
   const [ownComponents, setOwnComponents] = useState(false)
   const [richPaste, setRichPaste] = useState(true)
   const [copied, setCopied] = useState('')
@@ -199,7 +153,12 @@ function App() {
           <ClipboardPaste />
           Test copy
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setValue(SAMPLE)}>
+        {([['简体中文', 'zh-Hans', zhHansSample], ['繁體中文', 'zh-Hant', zhHantSample], ['日本語', 'ja', jaSample]] as const).map(([name, tag, sample]) => (
+          <Button key={tag} variant="outline" size="sm" title={`Sample document with lang="${tag}"`} onClick={() => { setLang(tag); setValue(sample) }}>
+            {name}
+          </Button>
+        ))}
+        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(SAMPLE) }}>
           <RotateCcw />
           Reset
         </Button>
@@ -218,6 +177,7 @@ function App() {
           value={value}
           onChange={setValue}
           mode={mode}
+          lang={lang}
           readOnly={readOnly}
           features={{ richPaste }}
           components={ownComponents ? OWN_COMPONENTS : undefined}

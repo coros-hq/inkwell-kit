@@ -73,6 +73,12 @@ function Item({ icon: Icon, children, onClick, danger, active }: {
   )
 }
 
+/**
+ * True while an IME is composing. Its Enter confirms a candidate and its Escape cancels the
+ * composition, so neither may commit or close anything. Safari reports keyCode 229 for these.
+ */
+const composing = (e: { nativeEvent: KeyboardEvent; keyCode: number }) => e.nativeEvent.isComposing || e.keyCode === 229
+
 /** Commits on blur or Enter and reverts on Escape, so the document isn't rewritten per keystroke. */
 function CommitInput({ value, onCommit, type = 'text', right, placeholder, disabled, label }: {
   value: string; onCommit: (v: string) => void; type?: string; right?: boolean; placeholder?: string; disabled?: boolean; label: string
@@ -91,8 +97,8 @@ function CommitInput({ value, onCommit, type = 'text', right, placeholder, disab
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => { if (draft !== value) onCommit(draft) }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') { setDraft(value); e.currentTarget.blur() }
+        if (e.key === 'Enter' && !composing(e)) e.currentTarget.blur()
+        if (e.key === 'Escape' && !composing(e)) { setDraft(value); e.currentTarget.blur() }
         e.stopPropagation()
       }}
     />
@@ -170,7 +176,7 @@ function SelectCell({ column, value, readOnly, onChange, onUpdateColumn }: {
             className="ink-dt-search"
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && q) {
+              if (e.key === 'Enter' && q && !composing(e)) {
                 if (exact) { onChange(exact.id); close() } else create()
               }
               e.stopPropagation()
@@ -243,7 +249,7 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
             className="ink-dt-search"
             onBlur={(e) => { if (e.target.value !== column.name) onUpdate({ ...column, name: e.target.value }) }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.currentTarget.blur(); close() }
+              if (e.key === 'Enter' && !composing(e)) { e.currentTarget.blur(); close() }
               e.stopPropagation()
             }}
           />
@@ -280,6 +286,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
   const [spec, setSpec] = useState<TableSpec | null>('spec' in parsed ? parsed.spec : null)
   // What we last wrote, so the echo of our own change coming back as `source` doesn't reset state.
   const lastWritten = useRef<string | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!('spec' in parsed)) return
@@ -353,7 +360,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
   const hasNumbers = spec.columns.some((c) => c.type === 'number')
 
   return (
-    <div className="ink-dt">
+    <div ref={rootRef} className="ink-dt">
       {(spec.title || !readOnly || spec.columns.length > 0) && (
         <div className="ink-dt-title">
           {readOnly ? (
@@ -367,7 +374,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
               aria-label={labels.dtUntitled}
               onBlur={(e) => { if (e.target.value !== (spec.title ?? '')) commit({ ...spec, title: e.target.value || undefined }) }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur()
+                if (e.key === 'Enter' && !composing(e)) e.currentTarget.blur()
                 e.stopPropagation()
               }}
             />
@@ -406,7 +413,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                       rows: spec.rows.map((r) => ({ ...r, cells: Object.fromEntries(Object.entries(r.cells).filter(([k]) => k !== c.id)) })),
                     })}
                     onMove={(dir) => moveColumn(i, dir)}
-                    onSort={(dir) => commit({ ...spec, rows: [...spec.rows].sort((a, b) => compareCells(c, a.cells[c.id], b.cells[c.id], dir)) })}
+                    onSort={(dir) => commit({ ...spec, rows: [...spec.rows].sort((a, b) => compareCells(c, a.cells[c.id], b.cells[c.id], dir, rootRef.current?.closest('[lang]')?.getAttribute('lang') || undefined)) })}
                     onResize={(width) => setColumn({ ...c, width })}
                   />
                 </th>
