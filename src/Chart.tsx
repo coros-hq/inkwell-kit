@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import type { ChartSpec } from './chartSpec.js'
+import { MAX_SERIES, type ChartSpec } from './chartSpec.js'
 import { useEditorUI, type ChartProps } from './components.js'
 
 // Series colors are assigned in a fixed order, never by rank.
 const color = (i: number) => `var(--ink-chart-${(i % 8) + 1})`
-const MAX_SERIES = 8
 
 const W = 640
 const H = 260

@@ -6,6 +6,9 @@
 export const CHART_TYPES = ['bar', 'line', 'area', 'pie', 'donut'] as const
 export type ChartType = (typeof CHART_TYPES)[number]
 
+/** Bar, line and area charts draw this many series; a pie or donut draws the first. */
+export const MAX_SERIES = 8
+
 export interface ChartDataset {
   label?: string
   data: number[]

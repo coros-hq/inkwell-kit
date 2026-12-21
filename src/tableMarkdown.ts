@@ -1,5 +1,6 @@
 import { parser } from '@lezer/markdown'
-import { cellDisplay, parseTableSpec, type TableSpec } from './tableSpec.js'
+import { tableGrid } from './tableGrid.js'
+import { parseTableSpec, type TableSpec } from './tableSpec.js'
 
 // A data table as a GFM pipe table, for pasting where the editor is not. Pure: no React, no DOM.
 // The Sum row is left out, because it is derived from the cells above it.
@@ -9,32 +10,13 @@ export interface TableMarkdownOptions {
   untitledColumn?: string
 }
 
-interface Grid { title: string; head: string[]; right: boolean[]; body: string[][] }
-
-const oneLine = (s: string) => s.replace(/\r\n|\r|\n/g, ' ')
-
-function grid(spec: TableSpec, untitled: string): Grid {
-  const { columns } = spec
-  return {
-    title: oneLine(spec.title ?? ''),
-    head: columns.map((c) => c.name || untitled),
-    right: columns.map((c) => c.type === 'number'),
-    body: spec.rows.map((row) =>
-      columns.map((c) => {
-        const v = row.cells[c.id]
-        return c.type === 'checkbox' ? (v === true ? '☑' : '☐') : cellDisplay(c, v)
-      }),
-    ),
-  }
-}
-
 const mdCell = (s: string) => s.replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
 const htmlCell = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r\n|\r|\n/g, '<br>')
 
 /** The table as GFM, with its title as a bold first line. Empty when there are no columns. */
 export function tableSpecToMarkdown(spec: TableSpec, { untitledColumn = 'Untitled' }: TableMarkdownOptions = {}): string {
   if (!spec.columns.length) return ''
-  const { title, head, right, body } = grid(spec, untitledColumn)
+  const { title, head, right, body } = tableGrid(spec, untitledColumn)
   const line = (cells: string[]) => `| ${cells.map(mdCell).join(' | ')} |`
   return [
     ...(title ? [`**${title}**`, ''] : []),
@@ -47,7 +29,7 @@ export function tableSpecToMarkdown(spec: TableSpec, { untitledColumn = 'Untitle
 /** The same table as an HTML `<table>`, for pasting into Word, Docs or Notion. */
 export function tableSpecToHtml(spec: TableSpec, { untitledColumn = 'Untitled' }: TableMarkdownOptions = {}): string {
   if (!spec.columns.length) return ''
-  const { title, head, right, body } = grid(spec, untitledColumn)
+  const { title, head, right, body } = tableGrid(spec, untitledColumn)
   const row = (tag: string, cells: string[]) =>
     `<tr>${cells.map((c, i) => `<${tag}${right[i] ? ' style="text-align:right"' : ''}>${htmlCell(c)}</${tag}>`).join('')}</tr>`
   return `${title ? `<p><strong>${htmlCell(title)}</strong></p>` : ''}<table><thead>${row('th', head)}</thead><tbody>${body.map((r) => row('td', r)).join('')}</tbody></table>`
