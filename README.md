@@ -41,6 +41,7 @@ That is a working editor: toolbar, slash commands, tables, math, charts, rich pa
 - **Every part can be replaced.** Swap the buttons, menus and dialogs for your design system's, or build the whole toolbar yourself.
 - **More than headings and bold.** Typed data tables with sums, charts, KaTeX math, alerts, task lists, `[[wikilinks]]`, `@` mentions, media uploads and clean PDF printing are built in. Each can be switched off.
 - **Chinese and Japanese work like English.** Bold and italic next to 「」“” and full-width punctuation, CJK fonts by `lang`, correct line breaking, and IME-safe menus. See [the guide](docs/cjk.md).
+- **Right-to-left ready.** Arabic, Persian, Urdu and Hebrew edit correctly alone or mixed with English: each line takes its own direction, and code, math and URLs stay left to right. See [docs/rtl.md](docs/rtl.md).
 - **Paste works.** Text copied from Word, Google Docs, Notion or a web page arrives as markdown, with its headings, lists, links and tables.
 
 Extracted from the [Inkwell](https://github.com/coros-hq/inkwell) notes app, where it is used every day.
@@ -112,6 +113,7 @@ The bundle is marked `'use client'`, so it can be imported from a client compone
 | `onChange`                         | `(value: string) => void`                         | Fires for user edits only, not for changes to `value`              |
 | `mode`                             | `'live' \| 'source'`                              | `'live'` is the default                                            |
 | `theme`                            | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming)                   |
+| `dir`                              | `'auto' \| 'ltr' \| 'rtl'`                        | `'auto'` is the default. See [Right-to-left languages](docs/rtl.md) |
 | `readOnly`                         | `boolean`                                         | Blocks editing and hides the toolbar                               |
 | `placeholder`                      | `string`                                          | Shown while empty                                                  |
 | `toolbar`                          | `boolean \| ToolbarItem[] \| (api) => ReactNode`  | `true` by default. See [Toolbar](docs/toolbar.md)                  |
@@ -166,6 +168,7 @@ Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
 - [Showing tables and charts outside the editor](docs/remark.md) (a remark plugin)
 - [Images and files](docs/media.md)
 - [Slash commands, links, mentions, abbreviations and shortcuts](docs/editing.md)
+- [Right-to-left languages](docs/rtl.md)
 - [Theming](docs/theming.md) and [Printing](docs/printing.md)
 - [Chinese and Japanese](docs/cjk.md): `lang`, fonts, line breaking, IME input, sorting
 
@@ -211,6 +214,7 @@ pnpm build:playground
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm size         # bundle budgets, after pnpm build
 ```
 
 [Release instructions](docs/releasing.md) · [Changelog](CHANGELOG.md)

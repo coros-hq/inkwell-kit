@@ -41,9 +41,9 @@ function Calendar({ selected, onSelect }: { selected: Date | null; onSelect: (da
   return (
     <div className="ink-cal">
       <div className="ink-cal-head">
-        <button type="button" aria-label={labels.dtPrevMonth} onClick={() => step(-1)}><ChevronLeft size={16} /></button>
+        <button type="button" aria-label={labels.dtPrevMonth} onClick={() => step(-1)}><ChevronLeft size={16} className="ink-flip" /></button>
         <span aria-live="polite">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
-        <button type="button" aria-label={labels.dtNextMonth} onClick={() => step(1)}><ChevronRight size={16} /></button>
+        <button type="button" aria-label={labels.dtNextMonth} onClick={() => step(1)}><ChevronRight size={16} className="ink-flip" /></button>
       </div>
       <div className="ink-cal-grid" role="grid">
         {weekdays.map((w, i) => <span key={i} className="ink-cal-weekday">{w}</span>)}

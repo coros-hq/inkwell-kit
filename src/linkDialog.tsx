@@ -42,7 +42,7 @@ export function linkMarkdown(text: string, url: string): string | null {
 
 interface LinkDialogProps {
   request: LinkRequest
-  scope: { theme: string; style: CSSProperties }
+  scope: { theme: string; style: CSSProperties; dir?: 'ltr' | 'rtl' }
   onSave: (markdown: string) => void
   onClose: () => void
 }
@@ -64,14 +64,14 @@ export function LinkDialog({ request, scope, onSave, onClose }: LinkDialogProps)
       onClose={onClose}
       onSubmit={save}
       footer={
-        <div className="ink-scope ink-actions" data-theme={scope.theme} style={scope.style}>
+        <div className="ink-scope ink-actions" data-theme={scope.theme} dir={scope.dir} style={scope.style}>
           <span className="ink-push" />
           <Button label={labels.cancel} variant="outline" onMouseDown={keep} onClick={onClose}>{labels.cancel}</Button>
           <Button label={action} variant="primary" disabled={!usable} onMouseDown={keep} onClick={save}>{action}</Button>
         </div>
       }
     >
-      <div className="ink-scope ink-chart-form" data-theme={scope.theme} style={scope.style}>
+      <div className="ink-scope ink-chart-form" data-theme={scope.theme} dir={scope.dir} style={scope.style}>
         <div className="ink-field">
           <span>{labels.linkAddress}</span>
           <Input label={labels.linkAddress} value={url} placeholder="https://" onChange={setUrl} />

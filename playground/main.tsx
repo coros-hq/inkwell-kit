@@ -16,6 +16,7 @@ import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
 import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
 import webHtml from '../test/paste/fixtures/hand-made-web-page.html?raw'
+import arabicSample from '../test/rtl/arabic.md?raw'
 import { InkwellKit, TOOLBAR_POSITIONS, toPortableMarkdown, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
 
 /** The playground's own shadcn parts, plugged into the editor. */
@@ -80,6 +81,7 @@ function App() {
   const [value, setValue] = useState(SAMPLE)
   const editor = useRef<InkwellKitHandle>(null)
   const [mode, setMode] = useState<'live' | 'source'>('live')
+  const [dir, setDir] = useState<'auto' | 'ltr' | 'rtl'>('auto')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
   /** Set by the Chinese and Japanese samples, and cleared by Reset. */
@@ -158,6 +160,17 @@ function App() {
             {name}
           </Button>
         ))}
+        <Button
+          variant={dir === 'auto' ? 'outline' : 'default'}
+          size="sm"
+          onClick={() => setDir((d) => (d === 'auto' ? 'rtl' : d === 'rtl' ? 'ltr' : 'auto'))}
+          title="The dir prop: auto (each line follows its text), rtl or ltr (forced)"
+        >
+          dir: {dir}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(arabicSample) }} title="An Arabic, Persian and Urdu sample for the dir prop">
+          عربي
+        </Button>
         <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(SAMPLE) }}>
           <RotateCcw />
           Reset
@@ -178,6 +191,7 @@ function App() {
           onChange={setValue}
           mode={mode}
           lang={lang}
+          dir={dir}
           readOnly={readOnly}
           features={{ richPaste }}
           components={ownComponents ? OWN_COMPONENTS : undefined}

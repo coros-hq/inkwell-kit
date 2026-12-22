@@ -54,7 +54,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
+    "size": "node scripts/size-check.mjs",
     "print-check": "node scripts/print-check.mjs",
+    "rtl-check": "node scripts/rtl-check.mjs",
     "copy-table-check": "node scripts/copy-table-check.mjs",
     "cjk-check": "node scripts/cjk-check.mjs"
   },

@@ -1,4 +1,5 @@
 import { syntaxTree } from '@codemirror/language'
+import { followText } from './direction.js'
 import { ViewPlugin, Decoration, WidgetType, EditorView } from '@codemirror/view'
 import type { DecorationSet, ViewUpdate } from '@codemirror/view'
 import { StateField } from '@codemirror/state'
@@ -260,6 +261,7 @@ class TableWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement('div')
     wrap.className = 'cm-md-table-wrap'
+    followText(view, wrap)
     const table = document.createElement('table')
     table.className = 'cm-md-table'
     const cols = Math.max(this.header.cells.length, this.aligns.length)
