@@ -1,6 +1,6 @@
-import { autocompletion, startCompletion } from '@codemirror/autocomplete'
+import { autocompletion, closeCompletion, startCompletion } from '@codemirror/autocomplete'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
-import type { EditorView } from '@codemirror/view'
+import { EditorView } from '@codemirror/view'
 import { ALERT_META, ALERT_TYPES } from './alerts.js'
 import { chartBuilder } from './charts.js'
 import { defaultTableSpec, tableBlock } from './tableSpec.js'
@@ -25,6 +25,30 @@ export interface SlashCommand {
 }
 
 const ALERT_SUBMENU_PREFIX = '/alert/'
+
+/**
+ * Characters that can follow `@` or an abbreviation trigger: word characters plus Han, kana and
+ * Bopomofo, so `@项目` and `:今天` find their match. The regexes using it need the `u` flag.
+ */
+const QUERY = '[\\w\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Bopomofo}]'
+
+// Android keyboards compose ordinary typing, so there a composition says nothing about an IME.
+const ANDROID = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+
+/**
+ * True while an IME has text under composition (pinyin letters, kana not yet converted). That text is
+ * in the document, so `/ni` or `@ro` would look like a trigger, and Enter, which confirms the
+ * candidate, could accept a menu entry instead. Triggers wait until the composition ends.
+ */
+const composing = (view?: EditorView) => !ANDROID && !!view?.composing
+
+/** Closes a menu that was open before the IME started, whose entries would otherwise stay selectable. */
+const closeOnComposition = EditorView.domEventHandlers({
+  compositionstart: (_event, view) => {
+    if (!ANDROID) closeCompletion(view)
+    return false
+  },
+})
 
 function pick(view: EditorView, from: number, to: number, accept?: string) {
   view.dispatch({ changes: { from, to }, selection: { anchor: from } })
@@ -113,6 +137,7 @@ function textBeforeCursor(context: CompletionContext) {
 const NEEDS: Record<string, keyof Features> = { alert: 'alerts', mdtable: 'tables', datatable: 'dataTables', chart: 'charts', highlight: 'highlights', image: 'media', file: 'media' }
 
 function slashCompletion(context: CompletionContext): CompletionResult | null {
+  if (composing(context.view)) return null
   const { line, before } = textBeforeCursor(context)
   const config = context.state.facet(editorConfig)()
   const features = resolveFeatures(config.features)
@@ -151,13 +176,14 @@ function slashCompletion(context: CompletionContext): CompletionResult | null {
 
 /** `@query` inserts a note reference; `[[query` inserts a wikilink. */
 async function linkCompletion(context: CompletionContext): Promise<CompletionResult | null> {
+  if (composing(context.view)) return null
   const config = context.state.facet(editorConfig)()
   const search = config.links?.search
   if (!search) return null
 
   const { line, before } = textBeforeCursor(context)
   const wiki = resolveFeatures(config.features).wikilinks ? before.match(/(?<!!)\[\[([^\]\n|]*)$/) : null
-  const mention = wiki ? null : before.match(/(?:^|\s)@(\w*)$/)
+  const mention = wiki ? null : before.match(new RegExp(`(?:^|\\s)@(${QUERY}*)$`, 'u'))
   const match = wiki ?? mention
   if (!match) return null
 
@@ -214,9 +240,10 @@ function abbreviationParts(config: EditorConfig) {
 }
 
 function abbreviationCompletion(context: CompletionContext): CompletionResult | null {
+  if (composing(context.view)) return null
   const { trigger, esc, values } = abbreviationParts(context.state.facet(editorConfig)())
   const { line, before } = textBeforeCursor(context)
-  const match = before.match(new RegExp(`(^|\\s)(${esc}\\w*)$`))
+  const match = before.match(new RegExp(`(^|\\s)(${esc}${QUERY}*)$`, 'u'))
   if (!match) return null
 
   const options = [...values]
@@ -224,7 +251,7 @@ function abbreviationCompletion(context: CompletionContext): CompletionResult | 
     .filter((o) => o.label.startsWith(match[2]))
   if (options.length === 0) return null
 
-  return { from: line.from + match.index! + match[1].length, validFor: new RegExp(`^${esc}\\w*$`), options }
+  return { from: line.from + match.index! + match[1].length, validFor: new RegExp(`^${esc}${QUERY}*$`, 'u'), options }
 }
 
 /** Expands `:today` and friends as soon as the last letter of the key is typed. */
@@ -234,7 +261,7 @@ export function tryAbbreviationReplace(view: EditorView, pending: string): boole
   const pos = view.state.selection.main.head
   const line = view.state.doc.lineAt(pos)
   const before = view.state.sliceDoc(line.from, pos) + pending
-  const match = before.match(new RegExp(`(^|\\s)${esc}(\\w+)$`))
+  const match = before.match(new RegExp(`(^|\\s)${esc}(${QUERY}+)$`, 'u'))
   const value = match ? values.get(match[2]) : undefined
   if (!match || !value) return false
 
@@ -247,8 +274,11 @@ export function tryAbbreviationReplace(view: EditorView, pending: string): boole
   return true
 }
 
-export const completion = autocompletion({
-  override: [slashCompletion, linkCompletion, abbreviationCompletion],
-  activateOnTyping: true,
-  closeOnBlur: true,
-})
+export const completion = [
+  autocompletion({
+    override: [slashCompletion, linkCompletion, abbreviationCompletion],
+    activateOnTyping: true,
+    closeOnBlur: true,
+  }),
+  closeOnComposition,
+]

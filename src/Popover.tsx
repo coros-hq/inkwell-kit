@@ -18,7 +18,7 @@ export function Popover({ anchor, onClose, children, width = 220 }: { anchor: HT
       const target = e.target as Node
       if (!ref.current?.contains(target) && !anchor.contains(target)) onClose()
     }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) onClose() }
     document.addEventListener('mousedown', down, true)
     document.addEventListener('keydown', key, true)
     return () => {

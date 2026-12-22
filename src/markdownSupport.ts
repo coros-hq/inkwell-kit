@@ -3,7 +3,8 @@ import { syntaxTree, indentUnit, defineLanguageFacet, indentNodeProp, languageDa
 import { EditorSelection, countColumn, Prec, type ChangeSpec, type EditorState, type SelectionRange, type Text, type Line } from '@codemirror/state'
 import { EditorView, keymap, type Command } from '@codemirror/view'
 import type { SyntaxNode, SyntaxNodeRef, Tree } from '@lezer/common'
-import { parser, GFM, Subscript, Superscript, Emoji, parseCode } from '@lezer/markdown'
+import { GFMCJK } from './cjkEmphasis.js'
+import { parser, Subscript, Superscript, Emoji, parseCode } from '@lezer/markdown'
 
 // A trimmed copy of @codemirror/lang-markdown (MIT, (c) Marijn Haverbeke and others).
 // Its markdown() imports the HTML language to highlight raw tags, which drags the HTML, CSS
@@ -15,7 +16,7 @@ const data = defineLanguageFacet({ commentTokens: { block: { open: '<!--', close
 
 export const markdownLanguage = new Language(
   data,
-  parser.configure([GFM, Subscript, Superscript, Emoji, {
+  parser.configure([GFMCJK, Subscript, Superscript, Emoji, {
     props: [indentNodeProp.add({ Document: () => null }), languageDataProp.add({ Document: data })],
   }]),
   [],

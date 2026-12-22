@@ -26,13 +26,49 @@
   --ink-code-meta: hsl(188 55% 34%);
   --ink-code-type: var(--ink-code-fn);
   --ink-code-op: var(--ink-muted-foreground);
-  --ink-font: var(--ink-auto-font, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
-  --ink-font-mono: var(--ink-auto-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace);
+  /* CJK fallbacks come after the Latin families, so Latin text never changes. `--ink-font-cjk` is
+     plain sans-serif until a `:lang()` rule below fills it: Han characters have different glyphs per language,
+     so no single list is right for all of them. Override `--ink-font` to replace the whole stack. */
+  --ink-font-cjk: sans-serif;
+  --ink-font: var(--ink-auto-font, ui-sans-serif, system-ui, -apple-system, 'Segoe UI'), var(--ink-font-cjk), sans-serif;
+  --ink-font-mono: var(--ink-auto-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo), var(--ink-font-cjk), monospace;
   --ink-font-size: 15px;
   --ink-line-height: 1.7;
   --ink-max-width: 760px;
   --ink-padding: 32px 40px 96px;
 }
+
+/* CJK font stacks by language. Names: macOS (PingFang, Hiragino), Windows (Microsoft YaHei,
+   Microsoft JhengHei, Yu Gothic, Meiryo) and Linux/Android (Noto Sans CJK, from fonts-noto-cjk).
+   `:lang()` matches the `lang` prop, or the `lang` of any ancestor such as <html lang="ja">. */
+:where(.inkwellkit-root:lang(zh), .ink-scope:lang(zh)) {
+  --ink-font-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif;
+}
+:where(.inkwellkit-root:lang(zh-Hant), .inkwellkit-root:lang(zh-TW), .inkwellkit-root:lang(zh-HK), .inkwellkit-root:lang(zh-MO),
+       .ink-scope:lang(zh-Hant), .ink-scope:lang(zh-TW), .ink-scope:lang(zh-HK), .ink-scope:lang(zh-MO)) {
+  --ink-font-cjk: 'PingFang TC', 'Hiragino Sans TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Source Han Sans TC', sans-serif;
+}
+:where(.inkwellkit-root:lang(ja), .ink-scope:lang(ja)) {
+  --ink-font-cjk: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Source Han Sans JP', sans-serif;
+}
+
+/* Line breaking for Chinese and Japanese.
+   - line-break: strict  forbids a line starting with a closing bracket or 。、， (all levels do) and
+     also with small kana and ー, which looser levels allow. It has no effect on English.
+   - word-break: normal  lets lines break between any two CJK characters, as there are no spaces, and
+     still keeps Latin words whole. keep-all would stop CJK from wrapping; break-all would split English.
+   - overflow-wrap: anywhere  is what CodeMirror already uses for lines. It is also set on table and
+     chart-table cells below, so a long URL or ID can never push a cell wider than its table.
+   - Japanese also asks Chromium to break at phrase boundaries (auto-phrase); other engines ignore it. */
+.inkwellkit-root:lang(zh) .cm-content,
+.inkwellkit-root:lang(ja) .cm-content,
+.inkwellkit-root:lang(zh) :is(.cm-md-table, .ink-chart-data, .ink-dt) :is(th, td),
+.inkwellkit-root:lang(ja) :is(.cm-md-table, .ink-chart-data, .ink-dt) :is(th, td) {
+  line-break: strict;
+  word-break: normal;
+}
+.inkwellkit-root:lang(ja) :is(.cm-content, .cm-md-table td, .cm-md-table th) { word-break: auto-phrase; }
+.inkwellkit-root :is(.cm-md-table, .ink-chart-data) :is(th, td) { overflow-wrap: anywhere; }
 
 :where(.inkwellkit-root[data-theme='dark'], .ink-scope[data-theme='dark']:not(.inkwellkit-root .ink-scope)) {
   color-scheme: dark;

@@ -142,12 +142,30 @@ export function cellDisplay(col: TableColumn, v: CellValue | undefined): string 
 
 const isEmpty = (v: CellValue | undefined) => v === null || v === undefined || v === ''
 
-/** Sorts one column. Empty cells stay last in both directions. */
-export function compareCells(col: TableColumn, a: CellValue | undefined, b: CellValue | undefined, dir: 1 | -1 = 1): number {
+const collators = new Map<string | undefined, Intl.Collator>()
+/**
+ * Text order for a language: pinyin for `zh`, stroke count for `zh-Hant`, kana order for `ja`.
+ * Without a language it is the runtime's own, as before. A tag the runtime rejects falls back to that.
+ */
+function collatorFor(locale?: string) {
+  let found = collators.get(locale)
+  if (!found) {
+    const options = { numeric: true, sensitivity: 'base' } as const
+    try { found = new Intl.Collator(locale, options) } catch { found = new Intl.Collator(undefined, options) }
+    collators.set(locale, found)
+  }
+  return found
+}
+
+/**
+ * Sorts one column. Empty cells stay last in both directions. `locale` is the document's language;
+ * it only changes how text columns order non-Latin text (and the few Latin languages that differ).
+ */
+export function compareCells(col: TableColumn, a: CellValue | undefined, b: CellValue | undefined, dir: 1 | -1 = 1, locale?: string): number {
   if (isEmpty(a) || isEmpty(b)) return isEmpty(a) === isEmpty(b) ? 0 : isEmpty(a) ? 1 : -1
   const order =
     col.type === 'number' ? Number(a) - Number(b)
     : col.type === 'checkbox' ? Number(!!a) - Number(!!b)
-    : cellDisplay(col, a).localeCompare(cellDisplay(col, b), undefined, { numeric: true, sensitivity: 'base' })
+    : collatorFor(locale).compare(cellDisplay(col, a), cellDisplay(col, b))
   return dir * order
 }

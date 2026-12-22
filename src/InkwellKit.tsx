@@ -59,6 +59,12 @@ export interface InkwellKitProps extends EditorConfig {
   theme?: ThemeMode | ThemeOptions
   readOnly?: boolean
   /**
+   * BCP 47 language of the text, such as `zh-Hans`, `zh-Hant` or `ja`. Picks the CJK font stack and
+   * line-breaking rules, and is set on the editor content for browsers and input methods.
+   * Without it the editor inherits `lang` from the page, so `<html lang="ja">` works too.
+   */
+  lang?: string
+  /**
    * The formatting toolbar, hidden while read only. `true` (default) or `false`, a list
    * of buttons, or a function that renders your own.
    */
@@ -135,7 +141,7 @@ const interactions = EditorView.domEventHandlers({
     // Chromium fires native undo/redo that bypasses CodeMirror's history.
     if (event.inputType === 'historyUndo') { event.preventDefault(); undo(view); return true }
     if (event.inputType === 'historyRedo') { event.preventDefault(); redo(view); return true }
-    if (event.inputType === 'insertText' && event.data && tryAbbreviationReplace(view, event.data)) {
+    if (event.inputType === 'insertText' && event.data && !event.isComposing && tryAbbreviationReplace(view, event.data)) {
       event.preventDefault()
       return true
     }
@@ -214,6 +220,10 @@ function readOnlyExtension(readOnly: boolean): Extension {
   ]
 }
 
+/** Attributes on the editable element. `lang` is left out when unset, so the page's language applies. */
+const contentAttributes = (label: string, lang?: string) =>
+  EditorView.contentAttributes.of(lang ? { 'aria-label': label, lang } : { 'aria-label': label })
+
 const darkExtension = (dark: boolean) =>
   markdownEditorTheme({
     background: 'var(--ink-background)',
@@ -227,7 +237,7 @@ const darkExtension = (dark: boolean) =>
 
 export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function InkwellKit(props, ref) {
   const {
-    value, defaultValue, mode = 'live', dir: dirProp, theme = 'auto', readOnly = false, placeholder, extensions,
+    value, defaultValue, mode = 'live', dir: dirProp, theme = 'auto', readOnly = false, placeholder, extensions, lang,
     className, style, 'aria-label': ariaLabel = 'Markdown editor',
     toolbar = true, toolbarPosition, defaultToolbarPosition = 'floating', onToolbarPositionChange,
   } = props
@@ -342,7 +352,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
           compartments.direction.of(directionSupport(dir)),
           compartments.theme.of(darkExtension(themeMode === 'dark')),
           compartments.placeholder.of(placeholder ? placeholderExtension(placeholder) : []),
-          compartments.label.of(EditorView.contentAttributes.of({ 'aria-label': ariaLabel })),
+          compartments.label.of(contentAttributes(ariaLabel, lang)),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return
             const request = chartRef.current
@@ -425,7 +435,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
   useEffect(() => { reconfigure(compartments.direction, directionSupport(dir)) }, [dir])
   useEffect(() => { reconfigure(compartments.readOnly, readOnlyExtension(readOnly)) }, [readOnly])
   useEffect(() => { reconfigure(compartments.placeholder, placeholder ? placeholderExtension(placeholder) : []) }, [placeholder])
-  useEffect(() => { reconfigure(compartments.label, EditorView.contentAttributes.of({ 'aria-label': ariaLabel })) }, [ariaLabel])
+  useEffect(() => { reconfigure(compartments.label, contentAttributes(ariaLabel, lang)) }, [ariaLabel, lang])
   useEffect(() => { reconfigure(compartments.user, extensions ?? []) }, [extensions])
 
   useImperativeHandle(ref, () => ({
@@ -545,6 +555,7 @@ export const InkwellKit = forwardRef<InkwellKitHandle, InkwellKitProps>(function
       <div
         ref={rootRef}
         className={className ? `inkwellkit-root ${className}` : 'inkwellkit-root'}
+        lang={lang}
         data-theme={themeMode}
         data-mode={mode}
         dir={dir === 'auto' ? undefined : dir}
