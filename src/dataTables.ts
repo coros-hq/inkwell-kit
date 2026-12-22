@@ -1,4 +1,5 @@
 import { syntaxTree } from '@codemirror/language'
+import { followText } from './direction.js'
 import type { EditorState, Range } from '@codemirror/state'
 import { Decoration, type DecorationSet, type EditorView } from '@codemirror/view'
 import { createElement, Fragment, useRef } from 'react'
@@ -44,6 +45,7 @@ class DataTableWidget extends ReactWidget {
     const element = super.toDOM(view)
     // Padding, not margin: CodeMirror measures the widget's own box.
     element.className = 'cm-data-table-block'
+    followText(view, element)
     return element
   }
 

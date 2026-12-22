@@ -1,4 +1,5 @@
 import { Facet, type EditorState, type Range } from '@codemirror/state'
+import { followText } from './direction.js'
 import { syntaxTree } from '@codemirror/language'
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { createElement, Fragment, useMemo, useRef } from 'react'
@@ -55,6 +56,7 @@ class ChartWidget extends ReactWidget {
     const element = super.toDOM(view)
     // Padding, not margin: CodeMirror measures the widget's own box.
     element.className = 'cm-chart-block'
+    followText(view, element)
     return element
   }
 

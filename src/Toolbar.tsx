@@ -93,6 +93,7 @@ export function Toolbar({ items, features, uploads, view, state, position, onPos
   const [menu, setMenu] = useState<string | null>(null)
   const bar = useRef<HTMLDivElement>(null)
   const vertical = position === 'left' || position === 'right'
+  // Positions are physical (screen sides), so the menu side is too, whatever the text direction.
   const side: Side = position === 'top' ? 'bottom' : position === 'left' ? 'right' : position === 'right' ? 'left' : 'top'
 
   const run = (action: (view: EditorView) => void) => {
@@ -158,7 +159,10 @@ export function Toolbar({ items, features, uploads, view, state, position, onPos
   }
 
   const moveFocus = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = { [vertical ? 'ArrowDown' : 'ArrowRight']: 1, [vertical ? 'ArrowUp' : 'ArrowLeft']: -1 }[e.key]
+    // Arrow keys follow what is seen: in a right-to-left bar, Left moves to the next button.
+    const rtl = !vertical && getComputedStyle(e.currentTarget).direction === 'rtl'
+    const [next, previous] = vertical ? ['ArrowDown', 'ArrowUp'] : rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft']
+    const step = { [next]: 1, [previous]: -1 }[e.key]
     if (!step) return
     const buttons = [...e.currentTarget.querySelectorAll('button')]
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
@@ -176,7 +180,7 @@ export function Toolbar({ items, features, uploads, view, state, position, onPos
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
       onKeyDown={moveFocus}
       // The scrollbar is hidden, so let a plain mouse wheel scroll a bar that doesn't fit.
-      onWheel={(e) => { if (!vertical && !e.deltaX) e.currentTarget.scrollLeft += e.deltaY }}
+      onWheel={(e) => { if (!vertical && !e.deltaX) e.currentTarget.scrollLeft += getComputedStyle(e.currentTarget).direction === 'rtl' ? -e.deltaY : e.deltaY }}
       onScroll={() => setMenu(null)}
     >
       {toGroups(items, features, uploads).map((group, i) => (
