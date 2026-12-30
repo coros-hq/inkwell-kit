@@ -1,6 +1,6 @@
 import {
-  createContext, useContext, useEffect, useLayoutEffect, useRef, useState,
-  type ComponentType, type CSSProperties, type MouseEvent, type ReactNode,
+  createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
+  type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactNode,
 } from 'react'
 import { Ban, Check, File as FileIcon, LoaderCircle, X } from 'lucide-react'
 import type { ChartSpec } from './chartSpec.js'
@@ -8,6 +8,7 @@ import { DefaultChart } from './Chart.js'
 import { DefaultDatePicker } from './DatePicker.js'
 import { resolveLabels, type Labels } from './labels.js'
 import { iconSvg } from './menuIcons.js'
+import { menuItems, onMenuKeyDown, setCurrentItem } from './menuKeys.js'
 
 export type Side = 'top' | 'bottom' | 'left' | 'right'
 
@@ -186,10 +187,17 @@ function DefaultSeparator() {
   return <span className="ink-separator" role="separator" />
 }
 
+/** Set inside the default menu, so the default items only claim menu roles where there is a menu. */
+const InMenu = createContext(false)
+
 /** A popover beside its button, kept inside the editor. */
 function DefaultMenu({ label, icon, open, onOpenChange, side, children }: MenuProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const popover = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  /** Set when the keyboard opens the menu. A mouse leaves focus, and the selection, in the editor. */
+  const focusOnOpen = useRef<'first' | 'last' | null>(null)
 
   useBrowserLayoutEffect(() => {
     const el = popover.current
@@ -211,6 +219,19 @@ function DefaultMenu({ label, icon, open, onOpenChange, side, children }: MenuPr
     el.style.top = `${clamp(top, el.offsetHeight, bounds.top, bounds.bottom) - origin.top}px`
   }, [open, side])
 
+  const enter = (from: 'first' | 'last' | null) => {
+    const items = menuItems(popover.current!)
+    const item = from === 'last' ? items[items.length - 1] : items.find((el) => el.getAttribute('aria-checked') === 'true') ?? items[0]
+    setCurrentItem(items, item)
+    if (from) item?.focus({ preventScroll: true })
+  }
+
+  useEffect(() => {
+    if (!open) return
+    enter(focusOnOpen.current)
+    focusOnOpen.current = null
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const outside = (event: Event) => {
@@ -219,7 +240,7 @@ function DefaultMenu({ label, icon, open, onOpenChange, side, children }: MenuPr
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      anchor.current?.querySelector('button')?.focus()
+      trigger.current?.focus()
       onOpenChange(false)
     }
     document.addEventListener('pointerdown', outside)
@@ -230,33 +251,82 @@ function DefaultMenu({ label, icon, open, onOpenChange, side, children }: MenuPr
     }
   }, [open, onOpenChange])
 
+  // The arrow that points where the menu opens. Above or below the bar, both vertical arrows do.
+  const onTriggerKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const vertical = side === 'top' || side === 'bottom'
+    const from = vertical
+      ? e.key === 'ArrowDown' ? 'first' : e.key === 'ArrowUp' ? 'last' : null
+      : e.key === (side === 'right' ? 'ArrowRight' : 'ArrowLeft') ? 'first' : null
+    if (!from || e.altKey || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (open) return enter(from)
+    focusOnOpen.current = from
+    onOpenChange(true)
+  }
+
   return (
     <>
       <span ref={anchor} className="ink-anchor">
-        <DefaultButton
-          label={label}
-          icon={icon}
-          variant="ghost"
-          pressed={open}
-          onClick={() => onOpenChange(!open)}
+        <button
+          ref={trigger}
+          type="button"
+          className="ink-tool"
+          title={label}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={(e) => {
+            e.preventDefault()
+            // Enter, Space and screen readers click without a click count.
+            focusOnOpen.current = !open && e.detail === 0 ? 'first' : null
+            onOpenChange(!open)
+          }}
+          onKeyDown={onTriggerKeyDown}
           onMouseDown={(e) => e.preventDefault()}
-        />
+        >
+          {icon}
+        </button>
       </span>
-      {open && <div ref={popover} className="ink-popover" onMouseDown={(e) => e.preventDefault()}>{children}</div>}
+      {open && (
+        <div
+          ref={popover}
+          id={id}
+          className="ink-popover"
+          role="menu"
+          aria-label={label}
+          onMouseDown={(e) => e.preventDefault()}
+          // Choosing an item closes the menu, which would drop focus to the page.
+          onClick={() => { if (popover.current?.contains(document.activeElement)) trigger.current?.focus() }}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              // Back to the button first, so Tab carries on from there.
+              trigger.current?.focus()
+              onOpenChange(false)
+            } else onMenuKeyDown(e)
+          }}
+        >
+          <InMenu.Provider value={true}>{children}</InMenu.Provider>
+        </div>
+      )}
     </>
   )
 }
 
 function DefaultMenuItem({ label, swatch, reset, selected, onSelect }: MenuItemProps) {
+  const inMenu = useContext(InMenu)
+  const choice = inMenu && selected !== undefined
+  const item = inMenu ? { role: choice ? 'menuitemradio' : 'menuitem', tabIndex: -1 } : undefined
   if (swatch) {
     return (
-      <button type="button" className="ink-swatch" title={label} aria-label={label} onClick={onSelect}>
+      <button type="button" {...item} className="ink-swatch" title={label} aria-label={label} onClick={onSelect}>
         <span style={{ background: swatch }} />
       </button>
     )
   }
   return (
-    <button type="button" className="ink-option" aria-pressed={selected} onClick={onSelect}>
+    <button type="button" {...item} className="ink-option" aria-checked={choice ? selected : undefined} aria-pressed={choice ? undefined : selected} onClick={onSelect}>
       {label}
       {selected && <Check />}
       {reset && <Ban />}

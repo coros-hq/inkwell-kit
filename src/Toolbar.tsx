@@ -164,7 +164,8 @@ export function Toolbar({ items, features, uploads, view, state, position, onPos
     const [next, previous] = vertical ? ['ArrowDown', 'ArrowUp'] : rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft']
     const step = { [next]: 1, [previous]: -1 }[e.key]
     if (!step) return
-    const buttons = [...e.currentTarget.querySelectorAll('button')]
+    // An open menu sits inside the bar but has its own keys.
+    const buttons = [...e.currentTarget.querySelectorAll('button')].filter((button) => !button.closest('[role="menu"]'))
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
     if (at < 0) return
     buttons[(at + step + buttons.length) % buttons.length]?.focus()

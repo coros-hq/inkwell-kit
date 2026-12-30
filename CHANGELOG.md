@@ -1,15 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-30
 
 ### Added
 
 - Keyboard navigation in data tables: Tab goes from the end of a row to the start of the next, and Enter saves a text,
   number or URL cell without leaving it. See `docs/data-tables.md`.
+- Keyboard and screen reader support for the default color, position, column and option menus: menu roles, focus moved
+  into the menu, arrow keys, Home, End and type-ahead. See `docs/editing.md`.
+- Arrow keys, Home, End and Page Up/Down in the default calendar, which is now a grid of rows and cells with one day in
+  the Tab order.
+- `inkwellkit/locales/ur`: Urdu label pack. **Draft, it needs native review.** See `docs/rtl.md`.
 
 ### Changed
 
 - Enter and Escape in a data table's text, number and URL cells now keep focus in the cell instead of leaving it.
+- If your CSS targets `aria-pressed` on a menu button or a calendar day: the button now has `aria-expanded`, and the
+  selected day has `data-selected`.
 
 ### Fixed
 
@@ -18,6 +25,7 @@
 - Creating a select option did not set it on the cell.
 - The print copies of data table cells and titles showed on screen, so each value appeared twice.
 - README links to a recipes page that did not exist.
+- The `zh` and `ja` label packs left the alert submenu descriptions in English.
 
 ## 0.6.0 - 2026-12-22
 

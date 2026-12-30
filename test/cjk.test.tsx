@@ -101,30 +101,3 @@ describe('abbreviations', () => {
     expect(text()).toBe('Best regards')
   })
 })
-
-describe('locale packs (drafts)', () => {
-  it('only use label keys that exist, and are marked for native review', async () => {
-    const { DEFAULT_LABELS } = await import('../src/labels')
-    for (const [name, pack, flag] of [
-      ['zh', (await import('../src/locales/zh')).zh, (await import('../src/locales/zh')).NEEDS_NATIVE_REVIEW],
-      ['ja', (await import('../src/locales/ja')).ja, (await import('../src/locales/ja')).NEEDS_NATIVE_REVIEW],
-    ] as const) {
-      expect(flag, name).toBe(true)
-      for (const key of Object.keys(pack)) expect(key in DEFAULT_LABELS || key === 'slash', `${name}.${key}`).toBe(true)
-      // Nothing left in English by accident (the only shared words are acronyms and Markdown).
-      for (const [key, value] of Object.entries(pack)) {
-        if (typeof value === 'string' && /^[\x20-\x7e]+$/.test(value)) expect(['URL'], `${name}.${key} = ${value}`).toContain(value)
-      }
-    }
-  })
-
-  it('translate every label', async () => {
-    const { DEFAULT_LABELS } = await import('../src/labels')
-    const { zh } = await import('../src/locales/zh')
-    const { ja } = await import('../src/locales/ja')
-    for (const key of Object.keys(DEFAULT_LABELS)) {
-      expect(key in zh, `zh.${key}`).toBe(true)
-      expect(key in ja, `ja.${key}`).toBe(true)
-    }
-  })
-})

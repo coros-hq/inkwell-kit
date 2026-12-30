@@ -52,6 +52,18 @@ Your components render inside the editor's root, so they inherit the direction. 
 - The `Dialog` slot's content and the chart builder's `ink-scope` wrapper get the editor's resolved direction as a `dir` attribute. For a popover from a UI library, check how that library takes a direction (most have a `dir` prop or provider).
 - Mirror directional icons with `transform: scaleX(-1)` under `:dir(rtl)`; the built-in `ink-flip` class does this.
 
+## Labels
+
+`dir` handles layout, not text. A draft Urdu label pack translates the toolbar, menus and dialogs:
+
+```tsx
+import ur from 'inkwellkit/locales/ur'
+<InkwellKit lang="ur" dir="rtl" labels={ur} />
+```
+
+**It is a draft and needs native review.** It was not written or checked by a native speaker, and its exported
+`NEEDS_NATIVE_REVIEW` constant says so. It is a separate entry point, so an app that does not import it pays nothing.
+
 ## Theming and fonts
 
 Direction changes nothing in the theme tokens. Fonts are your choice: the default `--ink-font` is the system stack, which draws Arabic and Persian on every major OS and Urdu in the platform's Naskh style. For a specific look, set `--ink-font` (the editor's font) and `--ink-font-mono` (code):

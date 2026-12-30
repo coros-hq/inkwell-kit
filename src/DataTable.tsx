@@ -12,6 +12,7 @@ import { useEditorUI } from './components.js'
 import { Popover } from './Popover.js'
 import { tableSpecToHtml, tableSpecToMarkdown } from './tableMarkdown.js'
 import { writeClipboard } from './writeClipboard.js'
+import { menuItems, onMenuKeyDown, setCurrentItem } from './menuKeys.js'
 
 // An editable table drawn from a ```table block. The spec text is the source of truth:
 // every edit serializes the new spec and hands it to `onChange`, which writes it back
@@ -61,11 +62,12 @@ function CopyMarkdownButton({ spec }: { spec: TableSpec }) {
   )
 }
 
-function Item({ icon: Icon, children, onClick, danger, active }: {
+function Item({ icon: Icon, children, onClick, danger, active, role, tabIndex }: {
   icon?: LucideIcon; children: ReactNode; onClick: () => void; danger?: boolean; active?: boolean
+  role?: 'menuitem' | 'menuitemradio'; tabIndex?: number
 }) {
   return (
-    <button type="button" onClick={onClick} className={`ink-dt-item${danger ? ' ink-dt-danger' : ''}${active ? ' ink-dt-active' : ''}`}>
+    <button type="button" role={role} tabIndex={tabIndex} aria-checked={role === 'menuitemradio' ? !!active : undefined} onClick={onClick} className={`ink-dt-item${danger ? ' ink-dt-danger' : ''}${active ? ' ink-dt-active' : ''}`}>
       {Icon && <Icon size={14} />}
       <span>{children}</span>
       {active && <Check size={14} />}
@@ -134,27 +136,38 @@ function OptionMenu({ option, onPick, onDelete }: { option: SelectOption; onPick
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
+  const choose = (action: () => void) => () => { ref.current?.focus({ preventScroll: true }); action(); close() }
+  const focusCurrent = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    const items = menuItems(el.parentElement!)
+    const current = items.find((item) => item.getAttribute('aria-checked') === 'true') ?? items[0]
+    setCurrentItem(items, current)
+    current?.focus({ preventScroll: true })
+  }, [])
   return (
     <>
-      <button ref={ref} type="button" title={labels.dtOptionColor} className="ink-dt-dot-button" onClick={() => setOpen((o) => !o)}>
+      <button ref={ref} type="button" title={labels.dtOptionColor} aria-haspopup="menu" aria-expanded={open} className="ink-dt-dot-button" onClick={() => setOpen((o) => !o)}>
         <span style={{ background: paletteColor(option.color).hex }} />
       </button>
       {open && ref.current && (
-        <Popover anchor={ref.current} onClose={close} width={180}>
-          <div className="ink-dt-swatches">
+        <Popover anchor={ref.current} onClose={close} width={180} role="menu" label={labels.dtOptionColor} onKeyDown={onMenuKeyDown}>
+          <div ref={focusCurrent} className="ink-dt-swatches">
             {PALETTE.map((c) => (
               <button
                 key={c.name}
                 type="button"
                 title={c.name}
+                role="menuitemradio"
+                aria-checked={c.name === option.color}
+                tabIndex={-1}
                 className={c.name === option.color ? 'ink-dt-active' : ''}
-                onClick={() => { onPick(c.name); close() }}
+                onClick={choose(() => onPick(c.name))}
               >
                 <span style={{ background: c.hex }} />
               </button>
             ))}
           </div>
-          <Item icon={Trash2} danger onClick={() => { onDelete(); close() }}>{labels.dtDeleteOption}</Item>
+          <Item icon={Trash2} danger role="menuitem" tabIndex={-1} onClick={choose(onDelete)}>{labels.dtDeleteOption}</Item>
         </Popover>
       )}
     </>
@@ -240,7 +253,15 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
   const { labels } = useEditorUI()
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const name = useRef<HTMLInputElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
+  /** Closes after a choice made inside the popover, and returns to the header. */
+  const done = () => { trigger.current?.focus({ preventScroll: true }); close() }
+  // Escape gives up the typed name, so leaving the field must not save it.
+  const revert = useCallback(() => { if (name.current) name.current.value = column.name }, [column.name])
+  const title = column.name || labels.dtUntitledColumn
   const Icon = TYPE_ICONS[column.type]
   const rtl = !!ref.current && getComputedStyle(ref.current).direction === 'rtl'
 
@@ -266,45 +287,56 @@ function ColumnHeader({ column, index, count, readOnly, onUpdate, onDelete, onMo
 
   return (
     <div ref={ref} className="ink-dt-header">
-      <button type="button" disabled={readOnly} className="ink-dt-header-button" onClick={() => setOpen((o) => !o)}>
+      <button ref={trigger} type="button" disabled={readOnly} aria-haspopup="dialog" aria-expanded={open} className="ink-dt-header-button" onClick={() => setOpen((o) => !o)}>
         <Icon size={14} />
-        <span>{column.name || labels.dtUntitledColumn}</span>
+        <span>{title}</span>
       </button>
       {!readOnly && <div className="ink-dt-resize" onPointerDown={startResize} />}
       {open && ref.current && (
-        <Popover anchor={ref.current} onClose={close} width={230}>
+        <Popover anchor={ref.current} onClose={close} width={230} role="dialog" label={title} onEscape={revert}>
           <input
+            ref={name}
             autoFocus
             defaultValue={column.name}
             aria-label={labels.dtColumnName}
             className="ink-dt-search"
             onBlur={(e) => { if (e.target.value !== column.name) onUpdate({ ...column, name: e.target.value }) }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !composing(e)) { e.currentTarget.blur(); close() }
+              if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); done() }
+              if (e.key === 'ArrowDown' && !composing(e)) {
+                e.preventDefault()
+                const items = menuItems(menu.current!)
+                setCurrentItem(items, items[0])
+                items[0]?.focus()
+              }
               e.stopPropagation()
             }}
           />
-          <div className="ink-dt-heading">{labels.dtType}</div>
-          {COLUMN_TYPES.map((type) => (
-            <Item
-              key={type}
-              icon={TYPE_ICONS[type]}
-              active={type === column.type}
-              onClick={() => {
-                if (type !== column.type) onUpdate({ ...column, type, options: type === 'select' ? column.options ?? [] : undefined })
-              }}
-            >
-              {labels.dtTypes[type]}
-            </Item>
-          ))}
-          <hr />
-          <Item icon={ArrowUpAZ} onClick={() => { onSort(1); close() }}>{labels.dtSortAscending}</Item>
-          <Item icon={ArrowDownAZ} onClick={() => { onSort(-1); close() }}>{labels.dtSortDescending}</Item>
-          {/* "Left" and "right" are on screen, so in a right-to-left table they swap places in the column order. */}
-          {(rtl ? index < count - 1 : index > 0) && <Item icon={ArrowLeft} onClick={() => { onMove(rtl ? 1 : -1); close() }}>{labels.dtMoveLeft}</Item>}
-          {(rtl ? index > 0 : index < count - 1) && <Item icon={ArrowRight} onClick={() => { onMove(rtl ? -1 : 1); close() }}>{labels.dtMoveRight}</Item>}
-          <hr />
-          <Item icon={Trash2} danger onClick={() => { onDelete(); close() }}>{labels.dtDeleteColumn}</Item>
+          <div ref={menu} role="menu" aria-label={title} onKeyDown={onMenuKeyDown}>
+            <div className="ink-dt-heading">{labels.dtType}</div>
+            {COLUMN_TYPES.map((type) => (
+              <Item
+                key={type}
+                icon={TYPE_ICONS[type]}
+                role="menuitemradio"
+                tabIndex={type === column.type ? 0 : -1}
+                active={type === column.type}
+                onClick={() => {
+                  if (type !== column.type) onUpdate({ ...column, type, options: type === 'select' ? column.options ?? [] : undefined })
+                }}
+              >
+                {labels.dtTypes[type]}
+              </Item>
+            ))}
+            <hr role="separator" />
+            <Item role="menuitem" tabIndex={-1} icon={ArrowUpAZ} onClick={() => { onSort(1); done() }}>{labels.dtSortAscending}</Item>
+            <Item role="menuitem" tabIndex={-1} icon={ArrowDownAZ} onClick={() => { onSort(-1); done() }}>{labels.dtSortDescending}</Item>
+            {/* "Left" and "right" are on screen, so in a right-to-left table they swap places in the column order. */}
+            {(rtl ? index < count - 1 : index > 0) && <Item role="menuitem" tabIndex={-1} icon={ArrowLeft} onClick={() => { onMove(rtl ? 1 : -1); done() }}>{labels.dtMoveLeft}</Item>}
+            {(rtl ? index > 0 : index < count - 1) && <Item role="menuitem" tabIndex={-1} icon={ArrowRight} onClick={() => { onMove(rtl ? -1 : 1); done() }}>{labels.dtMoveRight}</Item>}
+            <hr role="separator" />
+            <Item role="menuitem" tabIndex={-1} icon={Trash2} danger onClick={() => { onDelete(); done() }}>{labels.dtDeleteColumn}</Item>
+          </div>
         </Popover>
       )}
     </div>

@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     emptyOutDir: false,
     lib: {
-      entry: { 'locales/zh': 'src/locales/zh.ts', 'locales/ja': 'src/locales/ja.ts' },
+      entry: { 'locales/zh': 'src/locales/zh.ts', 'locales/ja': 'src/locales/ja.ts', 'locales/ur': 'src/locales/ur.ts' },
       formats: ['es'],
     },
     rollupOptions: {

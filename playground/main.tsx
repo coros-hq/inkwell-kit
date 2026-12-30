@@ -13,12 +13,17 @@ import zhHantSample from '../test/cjk/zh-hant.md?raw'
 import jaSample from '../test/cjk/ja.md?raw'
 import printSample from '../test/print/fixture.md?raw'
 import { keysSample } from './keys-sample'
+import { urduSample } from './urdu-sample'
 import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
 import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
 import webHtml from '../test/paste/fixtures/hand-made-web-page.html?raw'
 import arabicSample from '../test/rtl/arabic.md?raw'
 import { InkwellKit, TOOLBAR_POSITIONS, toPortableMarkdown, type EditorComponents, type InkwellKitHandle, type ToolbarPosition } from '../src'
+import ur from '../src/locales/ur'
+import zh from '../src/locales/zh'
+import ja from '../src/locales/ja'
+import zhHant from './zh-hant-labels'
 
 /** The playground's own shadcn parts, plugged into the editor. */
 const OWN_COMPONENTS: Partial<EditorComponents> = {
@@ -73,6 +78,9 @@ const copyAsHtml = async (html: string) => {
   })])
 }
 
+/** The label pack that goes with each sample's `lang`. */
+const LABELS: Record<string, typeof ur> = { 'zh-Hans': zh, 'zh-Hant': zhHant, ja, ur }
+
 const NOTES = [
   { id: 'roadmap', title: 'Roadmap' },
   { id: 'meeting', title: 'Meeting notes' },
@@ -85,7 +93,7 @@ function App() {
   const [dir, setDir] = useState<'auto' | 'ltr' | 'rtl'>('auto')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [readOnly, setReadOnly] = useState(false)
-  /** Set by the Chinese and Japanese samples, and cleared by Reset. */
+  /** Set by the Chinese, Japanese and Urdu samples, and cleared by Reset. */
   const [lang, setLang] = useState<string | undefined>()
   const [ownComponents, setOwnComponents] = useState(false)
   const [richPaste, setRichPaste] = useState(true)
@@ -139,7 +147,7 @@ function App() {
         <span data-testid="status" className="ml-auto text-sm text-muted-foreground">
           {value.length} characters {opened}
         </span>
-        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(keysSample) }} title="A data table with every cell type, and what to press">
+        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setDir('auto'); setValue(keysSample) }} title="A data table with every cell type, and what to press">
           <Keyboard />
           Keys test
         </Button>
@@ -161,10 +169,13 @@ function App() {
           Test copy
         </Button>
         {([['简体中文', 'zh-Hans', zhHansSample], ['繁體中文', 'zh-Hant', zhHantSample], ['日本語', 'ja', jaSample]] as const).map(([name, tag, sample]) => (
-          <Button key={tag} variant="outline" size="sm" title={`Sample document with lang="${tag}"`} onClick={() => { setLang(tag); setValue(sample) }}>
+          <Button key={tag} variant="outline" size="sm" title={`Sample document with lang="${tag}"`} onClick={() => { setLang(tag); setDir('auto'); setValue(sample) }}>
             {name}
           </Button>
         ))}
+        <Button variant="outline" size="sm" title='Urdu sample with lang="ur", dir="rtl" and the draft Urdu labels' onClick={() => { setLang('ur'); setDir('rtl'); setValue(urduSample) }}>
+          اردو
+        </Button>
         <Button
           variant={dir === 'auto' ? 'outline' : 'default'}
           size="sm"
@@ -176,7 +187,7 @@ function App() {
         <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(arabicSample) }} title="An Arabic, Persian and Urdu sample for the dir prop">
           عربي
         </Button>
-        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(SAMPLE) }}>
+        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setDir('auto'); setValue(SAMPLE) }}>
           <RotateCcw />
           Reset
         </Button>
@@ -196,6 +207,7 @@ function App() {
           onChange={setValue}
           mode={mode}
           lang={lang}
+          labels={lang ? LABELS[lang] : undefined}
           dir={dir}
           readOnly={readOnly}
           features={{ richPaste }}

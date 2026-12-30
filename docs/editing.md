@@ -43,4 +43,8 @@ own with `abbreviations={{ sig: 'Best regards' }}`, which expands from `:sig`.
 | `Mod+click` or `Alt+click` | Add a cursor |
 | `Alt+Shift+drag` | Rectangular selection |
 
+In the color and position menus, **Enter**, **Space** or the arrow pointing toward the menu opens it. The arrows,
+**Home**, **End** and typing move between items, and **Escape** or **Tab** closes it. If you replace `Menu` or
+`MenuItem`, the keyboard behavior is your component's.
+
 Inside a data table, Tab, Enter and Escape work on cells: see [Data tables](data-tables.md#keyboard).

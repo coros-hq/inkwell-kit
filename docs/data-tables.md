@@ -17,6 +17,10 @@ available (a page that is not a secure context) it falls back to `writeText`, th
   of the next. Shift+Tab from the start of a row stops on that row's remove button on the way.
 - **Enter** saves a text, number or URL cell and stays in it. On a select or date cell it opens the picker.
 - **Escape** puts back a text, number or URL cell's saved value, or closes a picker.
+- In a column menu, **Down** goes from the name to the list, then the arrows, **Home**, **End** and typing move in it.
+  Escape discards a name you have not saved.
+- In the calendar, the arrows move by day and week, **Home** and **End** go to the ends of the week, and **Page Up** and
+  **Page Down** change the month, or the year with **Shift**.
 
 ### Copying
 
