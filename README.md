@@ -81,6 +81,7 @@ Markdown marks hide when you move away from them, so the text reads like a finis
 - Data tables with typed columns, select tags, sorting and sums, stored as a ```table block
 - Charts written as markdown (bar, line, area, pie and donut), with a visual chart builder
 - Formatting toolbar that users can float or dock to any side
+- Menus, data tables and the date picker work from the keyboard, with screen reader roles ([keys](docs/editing.md))
 - Images, video, audio and files, added by button, paste or drag and drop
 - Rich paste from Word, Google Docs, Notion and web pages (Ctrl/Cmd+Shift+V pastes plain text)
 - Slash commands, `@` mentions, `[[wikilinks]]` and text abbreviations
@@ -157,6 +158,14 @@ Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
     slash: { todo: { label: "Tâche" } },
   }}
 />
+```
+
+Draft label packs for Simplified Chinese, Japanese and Urdu are included. **They need review by a native speaker.**
+
+```tsx
+import ur from "inkwellkit/locales/ur"; // or "inkwellkit/locales/zh", "inkwellkit/locales/ja"
+
+<InkwellKit lang="ur" dir="rtl" labels={ur} />;
 ```
 
 ## Guides
